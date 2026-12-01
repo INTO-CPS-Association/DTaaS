@@ -8,10 +8,10 @@ pages.
 
 ## Packages Used by the Client
 
-| Package                                  | Source                                  | Role in the client                                                                                                                            |
-| :--------------------------------------- | :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@into-cps-association/dt-automation`    | `lib/dt-automation/` in this repository | Data, state and GitLab operations for creating, managing and executing DTs. The client takes it from npm (`^0.2.0` in `client/package.json`). |
-| `@into-cps-association/dtaas-extensions` | `client/sdk/` in this repository        | The contract between the client and its domain extensions. The client links the local package (`link:./sdk`).                                 |
+| Package                                  | Source                                        | Role in the client                                                                                                                            |
+| :--------------------------------------- | :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@into-cps-association/dt-automation`    | `lib/dt-automation/` in this repository       | Data, state and GitLab operations for creating, managing and executing DTs. The client takes it from npm (`^0.2.0` in `client/package.json`). |
+| `@into-cps-association/dtaas-extensions` | `client/dtaas-extensions/` in this repository | The contract between the client and its domain extensions. The client links the local package (`link:./dtaas-extensions`).                    |
 
 The [client page](../codebase/client.md) describes the classes of
 `dt-automation`, and [Publish Packages](../codebase/publish-packages.md)
@@ -36,12 +36,12 @@ bundle.
 
 ## The Extension Contract
 
-`client/sdk/` holds `@into-cps-association/dtaas-extensions`, the contract
+`client/dtaas-extensions/` holds `@into-cps-association/dtaas-extensions`, the contract
 between the client and its domain extensions: the `DtaasExtension` type, the
 `HostServices` types, the schema of `visualisation.json`, the validation helpers
 and a test harness with `fakeHostServices`, `fakeSignals` and
 `checkConformance`, so an extension is tested without a running installation.
-Its README describes the package and `yarn test:sdk` runs its tests.
+Its README describes the package and `yarn test:dtaas-extensions` runs its tests.
 
 An extension declares the major of the API it was built against (`sdk: 0`),
 and a host refuses an extension built for another major. An extension may also
@@ -112,7 +112,7 @@ in the [signals gateway plan](../plans/signals-gateway.md).
 
 The rest of the modular architecture described here is a proposal.
 
-The contract itself is the `client/sdk/` package described above. The
+The contract itself is the `client/dtaas-extensions/` package described above. The
 [dtaas-extensions](https://github.com/INTO-CPS-Association/dtaas-extensions) repository
 holds the proposal it came from. In the proposal:
 
@@ -144,10 +144,10 @@ page runs today, as the deployed bundle of `bim-kit`.
 ![Multi-domain digital twins](multi-domain.png#only-light)
 ![Multi-domain digital twins](multi-domain-dark.png#only-dark)
 
-The SDK repository documents the proposal in detail:
+The dtaas-extensions repository documents the proposal in detail:
 
 - [Modular architecture proposal](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/dtaas-client-modular-architecture.md)
 - [Writing an extension](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/extension-authoring.md)
-- [Integrating the SDK into a host](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/host-integration.md)
+- [Integrating the package into a host](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/host-integration.md)
 - [The `visualisation.json` schema](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/visualisation-schema.md)
 - [The bim kit](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/kits/bim-kit/README.md)

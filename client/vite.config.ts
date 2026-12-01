@@ -15,7 +15,7 @@ export default defineConfig({
       'react-router-dom',
     ],
   },
-  // The contract is linked from sdk/, and Vite does not pre-bundle a linked
+  // The contract is linked from dtaas-extensions/, and Vite does not pre-bundle a linked
   // package. An extension compiled in from npm, which is pre-bundled, would
   // then carry its own copy of the contract in the dev server, with a second
   // HostProvider context that the client never fills. Pre-bundling the
