@@ -16,7 +16,7 @@ version `0.2.0`.
 | `@into-cps-association/dtaas-extensions/eslint`  | Flat-config rules that keep an extension inside its boundary                      |
 | `@into-cps-association/dtaas-extensions/deploy`  | `kitBuildConfig`, the Vite settings that build a deployed extension               |
 
-The client depends on this folder with `link:./sdk`. The package exports
+The client depends on this folder with `link:./dtaas-extensions`. The package exports
 point to the TypeScript source, so there is no build step: Vite, Jest and
 the client's type check compile it with the rest of the client. It has no
 dependencies of its own. Its peer dependencies and test tools come from the
@@ -32,7 +32,7 @@ and is listed in `CHANGELOG.md`.
 Run its tests from `client/`:
 
 ```bash
-yarn test:sdk
+yarn test:dtaas-extensions
 ```
 
 `src/` imports its own files by relative paths, so it compiles inside the

@@ -22,8 +22,8 @@ SDK, so the presets of `bim-kit` on `aec` pass the contract only with the
 substrate this package adds.
 
 The client links this folder with `link:./extensions/bim`, as it links the
-contract in `../../sdk`, and builds it from its TypeScript source. Run its tests
-from `client/`:
+contract in `../../dtaas-extensions`, and builds it from its TypeScript source.
+Run its tests from `client/`:
 
 ```bash
 yarn test:ext

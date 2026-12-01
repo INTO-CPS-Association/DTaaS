@@ -70,7 +70,7 @@ jobs:
         run: |
           yarn test:int
           yarn test:unit
-          yarn test:sdk
+          yarn test:dtaas-extensions
           yarn test:ext
           yarn test:coverage:int-unit
 

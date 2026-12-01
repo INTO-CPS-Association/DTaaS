@@ -12,7 +12,7 @@ pages.
 | :--------------------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@into-cps-association/dt-automation`    | `lib/dt-automation/` in this repository                        | Data, state and GitLab operations for creating, managing and executing DTs. The client takes it from npm (`^0.2.0` in `client/package.json`).                                                                              |
 | `@into-cps-association/bim-kit`          | [ifc-utils](https://github.com/INTO-CPS-Association/ifc-utils) | The `bim` extension: the [Building Models](../../user/website/bim.md) page with its IFC to glTF conversion in the browser, its binding manifest and its viewer, from the `./dtaas` entry. The client pins version `0.2.0`. |
-| `@into-cps-association/dtaas-extensions` | `client/sdk/` in this repository                               | The contract between the client and its domain extensions. The client links the local package (`link:./sdk`).                                                                                                              |
+| `@into-cps-association/dtaas-extensions` | `client/dtaas-extensions/` in this repository                  | The contract between the client and its domain extensions. The client links the local package (`link:./dtaas-extensions`).                                                                                                 |
 | `@into-cps-association/dtaas-ext-bim`    | `client/extensions/bim/` in this repository                    | The `bim` extension the client loads: the extension of `bim-kit` with the `aec` substrate. The client links the local package (`link:./extensions/bim`).                                                                   |
 
 The [client page](../codebase/client.md) describes the classes of
@@ -33,12 +33,12 @@ WebAssembly geometry kernel.
 
 ## The Extension Contract
 
-`client/sdk/` holds `@into-cps-association/dtaas-extensions`, the contract
+`client/dtaas-extensions/` holds `@into-cps-association/dtaas-extensions`, the contract
 between the client and its domain extensions: the `DtaasExtension` type, the
 `HostServices` types, the schema of `visualisation.json`, the validation helpers
 and a test harness with `fakeHostServices`, `fakeSignals` and
 `checkConformance`, so an extension is tested without a running installation.
-Its README describes the package and `yarn test:sdk` runs its tests.
+Its README describes the package and `yarn test:dtaas-extensions` runs its tests.
 
 An extension declares the contract revision it was built against (`sdk: 1`),
 which is separate from the npm version of the package, and a host refuses an
@@ -109,7 +109,7 @@ in the [signals gateway plan](../plans/signals-gateway.md).
 
 The rest of the modular architecture described here is a proposal.
 
-The contract itself is the `client/sdk/` package described above. The
+The contract itself is the `client/dtaas-extensions/` package described above. The
 [dtaas-extensions](https://github.com/INTO-CPS-Association/dtaas-extensions)
 repository holds the proposal it came from. In the proposal:
 
@@ -129,8 +129,8 @@ repository holds the proposal it came from. In the proposal:
   that do not depend on the domain: live data transport, the temporal
   store, anchor resolution, encoding rules and the standard substrates.
 
-The `examples/bim` folder of the SDK repository ports `bim-kit` 0.1.1 onto the
-contract as a private package.
+The `examples/bim` folder of the dtaas-extensions repository ports `bim-kit`
+0.1.1 onto the contract as a private package.
 
 The figure shows the direction of this architecture. Domain-specific
 extensions add pages to the web interface, and the common services are
@@ -141,10 +141,10 @@ page is in the client today, as an extension.
 ![Multi-domain digital twins](multi-domain.png#only-light)
 ![Multi-domain digital twins](multi-domain-dark.png#only-dark)
 
-The SDK repository documents the proposal in detail:
+The dtaas-extensions repository documents the proposal in detail:
 
 - [Modular architecture proposal](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/dtaas-client-modular-architecture.md)
 - [Writing an extension](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/extension-authoring.md)
-- [Integrating the SDK into a host](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/host-integration.md)
+- [Integrating the package into a host](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/host-integration.md)
 - [The `visualisation.json` schema](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/docs/visualisation-schema.md)
 - [The bim-kit port](https://github.com/INTO-CPS-Association/dtaas-extensions/blob/main/examples/bim/README.md)
