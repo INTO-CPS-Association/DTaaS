@@ -13,17 +13,18 @@ extension of the `./dtaas` entry of `@into-cps-association/bim-kit` and adds the
 
 ## Where the Contract Lives
 
-The code of the contract lives in the client core, in `client/sdk/`, under
-the package name `@into-cps-association/dtaas-extensions`. The client links it
-with `link:./sdk` and builds and tests it from source with its own toolchain.
-`yarn test:sdk` runs its tests.
+The code of the contract lives in the client core, in
+`client/dtaas-extensions/`, under the package name
+`@into-cps-association/dtaas-extensions`. The client links it with
+`link:./dtaas-extensions` and builds and tests it from source with its own
+toolchain. `yarn test:dtaas-extensions` runs its tests.
 
 The same package is published from the `dtaas-extensions` repository under
 that name from version 0.2.0 on. It was `@into-cps-association/dtaas-sdk`
 before. Once that version is published, the client depends on it from npm and
-`client/sdk/` is removed. Until then an extension installed from npm that
-imports the package name resolves to the local copy. `bim-kit` 0.2.0 still
-imports the former name, so `vite.config.ts` aliases
+`client/dtaas-extensions/` is removed. Until then an extension installed from
+npm that imports the package name resolves to the local copy. `bim-kit` 0.2.0
+still imports the former name, so `vite.config.ts` aliases
 `@into-cps-association/dtaas-sdk` to the same local copy until a `bim-kit`
 release imports the new name.
 

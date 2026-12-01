@@ -7,7 +7,7 @@
   "license": "The INTO-CPS Association License",
   "type": "module",
   "sideEffects": false,
-  "// exports": "The client builds and tests this package from its TypeScript source, as it does the contract in ../../sdk.",
+  "// exports": "The client builds and tests this package from its TypeScript source, as it does the contract in ../../dtaas-extensions.",
   "exports": {
     ".": "./src/index.ts",
     "./package.json": "./package.json"

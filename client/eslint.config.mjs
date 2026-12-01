@@ -187,14 +187,14 @@ export default [
   {
     // The contract package uses the client's toolchain and test libraries,
     // so its imports are checked against both package.json files.
-    files: ['sdk/**'],
+    files: ['dtaas-extensions/**'],
 
     rules: {
       'import/no-extraneous-dependencies': [
         'error',
         {
           devDependencies: true,
-          packageDir: [dirname, path.join(dirname, 'sdk')],
+          packageDir: [dirname, path.join(dirname, 'dtaas-extensions')],
         },
       ],
     },
