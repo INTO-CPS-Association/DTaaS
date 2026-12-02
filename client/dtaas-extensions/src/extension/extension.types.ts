@@ -50,7 +50,7 @@ export interface AssetPreview {
 
 /**
  * Structurally compatible with Redux's `Reducer<S>`, so a Redux Toolkit slice
- * reducer can be passed without the SDK depending on Redux. A type alias (not
+ * reducer can be passed without dtaas-extensions depending on Redux. A type alias (not
  * an interface) so the action type gets an implicit index signature.
  */
 export type ExtensionAction = { type: string };
