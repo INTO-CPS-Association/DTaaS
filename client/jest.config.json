@@ -17,6 +17,9 @@
           "paths": {
             "*": ["./src/*"],
             "test/*": ["./test/*"],
+            "@into-cps-association/dtaas-ext-bim": [
+              "extensions/bim/src/index.ts"
+            ],
             "@into-cps-association/dtaas-extensions": [
               "dtaas-extensions/src/index.ts"
             ],
@@ -38,6 +41,7 @@
   "coveragePathIgnorePatterns": [
     "node_modules",
     "build",
+    "extensions",
     "src/index.tsx",
     "src/AppProvider.tsx",
     "src/store/store.ts",
@@ -57,6 +61,7 @@
     "\\.(css|less|scss)$": "<rootDir>/test/__mocks__/styleMock.ts",
     "^uuid$": "<rootDir>/test/__mocks__/uuidMock.ts",
     "^@into-cps-association/bim-kit/dtaas$": "<rootDir>/test/__mocks__/bimExtensionMock.tsx",
+    "^@into-cps-association/dtaas-ext-bim$": "<rootDir>/extensions/bim/src/index.ts",
     "^@into-cps-association/dtaas-extensions$": "<rootDir>/dtaas-extensions/src/index.ts",
     "^@into-cps-association/dtaas-extensions/(schema|testing|eslint)$": "<rootDir>/dtaas-extensions/src/$1/index.ts"
   },
