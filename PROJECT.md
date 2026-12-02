@@ -33,7 +33,7 @@ Non-obvious. Use these rather than guessing a script name.
 
 | Project | Command |
 | :--- | :--- |
-| `client` | `yarn build && yarn config:test && yarn test:unit && yarn test:int && yarn test:dtaas-extensions` |
+| `client` | `yarn build && yarn config:test && yarn test:build && yarn test:unit && yarn test:int && yarn test:dtaas-extensions` |
 | `servers/lib` | `yarn build && yarn test:all` |
 | `servers/logger` | `yarn test` |
 | `servers/signals` | `yarn build && yarn test` |
