@@ -60,7 +60,7 @@ describe('validateExtension', () => {
     ]);
   });
 
-  it('rejects another SDK major', () => {
+  it('rejects another contract major', () => {
     expect(errorsOf({ ...looseExtension(), sdk: 2 })).toEqual([
       'sdk must be 1',
     ]);

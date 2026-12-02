@@ -65,7 +65,7 @@ requires a service that no enabled extension provides.
 The host mounts every contribution point of the contract: pages under `/<id>`,
 menu items after the core ones, tabs on the Digital Twins page, Library previews
 at `/library/preview?file=<path>` and a Redux slice at `state.ext.<id>`. It
-calls `setup` of each extension once and gives each one the SDK's
+calls `setup` of each extension once and gives each one the
 `HostServices`: the signed-in user, the library, the workspace files, GitLab,
 the snackbar, the page shell, settings, a logger, its configuration and the
 services of other extensions that it names in `requires`. The GitLab credentials

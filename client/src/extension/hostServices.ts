@@ -1,12 +1,12 @@
 /**
- * What this client gives an extension: the `HostServices` of the SDK.
+ * What this client gives an extension: the `HostServices` of dtaas-extensions.
  *
  * One set is shared by every extension (user, library, workspace files,
  * GitLab, snackbar, page frame, settings). `servicesFor` then adds what is
  * per extension: a logger that names it, and `config()`, which reads only its
  * own `REACT_APP_EXT_<ID>_*` keys from `env.js`, and the services of the
  * other extensions it requires. These services are what an extension is
- * meant to use, and the SDK's ESLint rules hold an extension's source to
+ * meant to use, and the ESLint rules of dtaas-extensions hold an extension's source to
  * them. They guard against the mistakes of a trusted extension. They do not
  * confine a hostile one, since the code of an extension runs in the page
  * with the rights of the client.
