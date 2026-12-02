@@ -1,7 +1,7 @@
 /**
  * Where an image anchor sits on a photograph, in the picture's own pixels.
  *
- * The SDK leaves the form of an image anchor's `ref` to the substrate, so it
+ * The contract leaves the form of an image anchor's `ref` to the substrate, so it
  * is fixed here and in the README:
  *
  * - `image-point`: one point, `"x,y"`.

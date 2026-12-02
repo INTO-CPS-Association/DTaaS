@@ -3,7 +3,7 @@
  *
  * A twin's visualisation is a `visualisation.json` in its own library folder,
  * a DT asset like any other: read and written through the workspace, and
- * checked against the SDK schema both ways, so a broken file is reported and
+ * checked against the contract schema both ways, so a broken file is reported and
  * never drawn half-way. Saving through a merge request needs the GitLab
  * persistence of a later step, and is refused until then.
  *
@@ -51,7 +51,7 @@ function contributions(extensions: readonly DtaasExtension[]) {
   };
 }
 
-/** A visualisation.json read as bytes, checked against the SDK schema. */
+/** A visualisation.json read as bytes, checked against the contract schema. */
 export function parseVisualisationFile(bytes: Uint8Array, where: string) {
   return parsed(JSON.parse(new TextDecoder().decode(bytes)), where);
 }
