@@ -66,12 +66,12 @@ provides.
 The host mounts every contribution point of the contract: pages under `/<id>`,
 menu items after the core ones, tabs on the Digital Twins page, Library previews
 at `/library/preview?file=<path>` and a Redux slice at `state.ext.<id>`. It
-calls `setup` of each extension once and gives each one the SDK's
+calls `setup` of each extension once and gives each one the
 `HostServices`: the signed-in user, the library, the workspace files, GitLab,
 the snackbar, the page shell, settings, a logger, its configuration and the
 services of other extensions that it names in `requires`. The source of an
 extension does not import client internals or the code of another extension,
-and the SDK's ESLint rules check this when the extension is built.
+and the ESLint rules of dtaas-extensions check this when the extension is built.
 
 These services guard against the mistakes of a trusted extension. They do not
 confine a hostile one. The code of an extension, compiled in or deployed, runs

@@ -1,7 +1,7 @@
 import { SDK_MAJOR } from 'src/index';
 
 describe('package entry', () => {
-  it('exposes the SDK major version', () => {
+  it('exposes the contract major version', () => {
     expect(SDK_MAJOR).toBe(1);
   });
 });

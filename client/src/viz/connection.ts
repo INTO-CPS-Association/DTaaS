@@ -4,7 +4,7 @@
  * Every live transport here serves any path it is asked for (the signals
  * gateway forwards any broker topic the user may read), so the state of a set
  * of paths is the worst state of all transports. With no transport configured
- * nothing can deliver, so every path is `down`. Asking about no paths at all is `live`, as the SDK states.
+ * nothing can deliver, so every path is `down`. Asking about no paths at all is `live`, as the contract states.
  */
 
 import { useSyncExternalStore } from 'react';

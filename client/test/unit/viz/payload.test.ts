@@ -32,7 +32,7 @@ describe('decoding a broker message', () => {
     expect(decodePayload('a,b,c,d,not-a-number')).toBeUndefined();
   });
 
-  it('takes only the value types the SDK allows', () => {
+  it('takes only the value types the contract allows', () => {
     expect(decodePayload('{"value": "open"}')?.value).toBe('open');
     expect(decodePayload('{"value": false}')?.value).toBe(false);
     expect(decodePayload('{"value": [1, 2.5]}')?.value).toEqual([1, 2.5]);
@@ -63,7 +63,7 @@ describe('decoding a broker message', () => {
     expect(sampleFrom('room/temp', 'hello', 'measured', 1)).toBeUndefined();
   });
 
-  it('takes the channel a JSON payload names, when the SDK knows it', () => {
+  it('takes the channel a JSON payload names, when the contract knows it', () => {
     expect(
       sampleFrom(
         'room/temp',

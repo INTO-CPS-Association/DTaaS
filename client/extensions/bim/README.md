@@ -18,7 +18,7 @@ pane gives its WebGL context back.
 The substrate is building code, so it lives here and not in the client core
 (requirement K5 of the domain kits plan). Its code loads only when a
 visualisation draws a building. `aec` is no longer a standard substrate of the
-SDK, so the presets of `bim-kit` on `aec` pass the contract only with the
+contract, so the presets of `bim-kit` on `aec` pass the contract only with the
 substrate this package adds.
 
 The client links this folder with `link:./extensions/bim`, as it links the

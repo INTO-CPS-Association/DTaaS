@@ -2,7 +2,7 @@
  * One page of an extension, as the router mounts it.
  *
  * The page gets the client's layout, a spinner while its code downloads, and
- * the services of its own extension through the SDK's `HostProvider`. A page
+ * the services of its own extension through the `HostProvider` of dtaas-extensions. A page
  * that throws is contained by the error boundary, so one extension cannot take
  * the rest of the client down.
  */

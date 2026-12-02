@@ -1,8 +1,8 @@
 # Visualisation Core
 
 The common visualisation core of the client: the layers every domain shares,
-built once, which extensions consume through the SDK's `signals` and `viz`
-services and never re-implement. It follows layers 1 to 5 of the modular
+built once, which extensions consume through the `signals` and `viz` services of
+dtaas-extensions and never re-implement. It follows layers 1 to 5 of the modular
 architecture in `dtaas-extensions`. The contract it implements,
 `@into-cps-association/dtaas-extensions`, lives in `client/dtaas-extensions/`.
 
@@ -26,7 +26,7 @@ architecture in `dtaas-extensions`. The contract it implements,
 | `time.ts`             | 2       | When a playhead counts as live, and the hour the timeline spans                         |
 | `signals.ts`          | 1 and 2 | The `signals` service: subscriptions, reads and connection state                        |
 | `connection.ts`       | 1       | Whether the transports behind some signals are delivering                               |
-| `encodings.ts`        | 4       | From a value to visual properties, such as a colour, with the colour schemes of the SDK |
+| `encodings.ts`        | 4       | From a value to visual properties, such as a colour, with the colour schemes of dtaas-extensions |
 | `resolve.ts`          | 4       | Every encoding of a `visualisation.json` at one instant                                 |
 | `vizService.ts`       | 3 and 5 | The `viz` service: the file, and what extensions contribute                             |
 | `createCore.ts`       |         | The core of a deployment, from `env.js`                                                 |
@@ -35,9 +35,9 @@ architecture in `dtaas-extensions`. The contract it implements,
 
 ## The Standard Substrates
 
-`image` draws a photograph or a drawing with its anchors on an SVG layer in
-the picture's own pixels. The SDK leaves the form of an image anchor's `ref`
-to the substrate, so it is fixed here:
+`image` draws a photograph or a drawing with its anchors on an SVG layer in the
+picture's own pixels. The contract leaves the form of an image anchor's `ref` to
+the substrate, so it is fixed here:
 
 - `image-point`: one point, `"x,y"`, drawn as a dot.
 - `image-region`: a polygon, its corners as in SVG, `"x1,y1 x2,y2 x3,y3"`.
