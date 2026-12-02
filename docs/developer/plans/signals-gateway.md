@@ -166,7 +166,7 @@ There is one signals gateway for all extensions, as the first common platform
 service. Discussion #1912 lists server-side extensions as a non-goal, so an
 extension backend waits for a decision there. A gateway per extension would
 repeat the sign-in and access code in each one. [Domain kits](domain-kits.md)
-plans what the SDK gives every extension.
+plans what dtaas-extensions gives every extension.
 
 ### Sign-In and Access (Phase 2, G2, G5, G6, G7)
 

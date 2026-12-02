@@ -7,7 +7,7 @@
  *
  * An extension is left out, with the reason recorded in `problems`, when:
  *
- * - `validateExtension` from the SDK finds it malformed (an eager page, a bad
+ * - `validateExtension` from dtaas-extensions finds it malformed (an eager page, a bad
  *   id, a navigation path outside its own prefix and the other rules there).
  * - Its id is taken by a core route of this client or by an earlier extension.
  * - A deployment lists it in `REACT_APP_EXTENSIONS_DISABLED` in `env.js`.

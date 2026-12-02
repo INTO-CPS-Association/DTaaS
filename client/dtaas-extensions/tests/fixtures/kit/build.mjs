@@ -1,7 +1,7 @@
 /**
  * `node tests/fixtures/kit/build.mjs <outDir>`: build the fixture kit as a
- * deployed extension with the SDK's own `kitBuildConfig`, from its TypeScript
- * source, so the SDK tests its `./deploy` entry without depending on a kit.
+ * deployed extension with the `kitBuildConfig` of dtaas-extensions, from its TypeScript
+ * source, so the package tests its `./deploy` entry without depending on a kit.
  */
 
 import path from 'node:path';
@@ -23,7 +23,7 @@ process.env.DTAAS_KIT_OUT = path.resolve(outDir);
 // the host does not share, so the bundle would carry React's code of its own.
 process.env.NODE_ENV = 'production';
 
-// The configuration imports the SDK's TypeScript source, whose imports name
+// The configuration imports the TypeScript source of dtaas-extensions, whose imports name
 // no file extension, so only the bundling loader of Vite reads it.
 process.env.VITE_CONFIG_NATIVE_IGNORE_WARNING = 'true';
 

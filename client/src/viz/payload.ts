@@ -52,12 +52,12 @@ function timeOf(value: unknown): number | undefined {
 const QUALITIES: ReadonlySet<unknown> = new Set(['good', 'stale', 'bad']);
 const KNOWN_CHANNELS: ReadonlySet<unknown> = new Set(CHANNELS);
 
-/** A channel the SDK names, or undefined for any other value. */
+/** A channel the contract names, or undefined for any other value. */
 export function channelOf(value: unknown): Channel | undefined {
   return KNOWN_CHANNELS.has(value) ? (value as Channel) : undefined;
 }
 
-/** A quality the SDK names, or undefined for any other value. */
+/** A quality the contract names, or undefined for any other value. */
 export function qualityOf(value: unknown): SignalQuality | undefined {
   return QUALITIES.has(value) ? (value as SignalQuality) : undefined;
 }
@@ -72,16 +72,16 @@ export function unitOf(value: unknown): string | undefined {
   return unit && unit.length <= UNIT_MAX_LENGTH ? unit : undefined;
 }
 
-/** A value of a type the SDK allows: a number, text, a flag or numbers. */
+/** A value of a type the contract allows: a number, text, a flag or numbers. */
 export function isSignalValue(value: unknown): value is SignalValue {
   if (Array.isArray(value)) return value.every((v) => typeof v === 'number');
   return ['number', 'string', 'boolean'].includes(typeof value);
 }
 
-/** The fields of a JSON object payload, when its value is one the SDK allows. */
+/** The fields of a JSON object payload, when its value is one the contract allows. */
 function fromObject(data: Record<string, unknown>): Decoded | undefined {
   if (!isSignalValue(data.value)) return undefined;
-  // A quality the SDK does not name is dropped, and the reading still counts.
+  // A quality the contract does not name is dropped, and the reading still counts.
   // A publisher that names its channel, such as a simulator writing to the
   // same topic as the sensor, is believed over the declaration.
   return {

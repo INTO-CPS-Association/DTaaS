@@ -1,6 +1,6 @@
 import type { Linter } from 'eslint';
 
-const SDK = '@into-cps-association/dtaas-extensions';
+const CONTRACT = '@into-cps-association/dtaas-extensions';
 const HOST = '@into-cps-association/dtaas-web';
 const CORE = '@into-cps-association/dtaas-visualisation';
 
@@ -22,7 +22,7 @@ const SOCKET_LIBRARIES = [
 const importPatterns = [
   {
     group: [HOST, `${HOST}/**`],
-    message: `Extensions never import the host; use HostServices from ${SDK}.`,
+    message: `Extensions never import the host; use HostServices from ${CONTRACT}.`,
   },
   {
     // gitignore semantics: re-including works for a child of CORE, not CORE itself.
@@ -60,7 +60,7 @@ const dynamicImports = [
   dynamicImport(packagePattern(socketPackages), USE_SIGNALS),
   dynamicImport(
     packagePattern([HOST]),
-    `Extensions never import the host; use HostServices from ${SDK}.`,
+    `Extensions never import the host; use HostServices from ${CONTRACT}.`,
   ),
   dynamicImport(
     String.raw`^${escapeRegExp(CORE)}(\/(?!contribute(\/|$))|$)`,
@@ -98,7 +98,7 @@ const propertyRestrictions = [
  */
 const dtaasKitConfig: Linter.Config[] = [
   {
-    name: `${SDK}/kit`,
+    name: `${CONTRACT}/kit`,
     rules: {
       'no-restricted-imports': [
         'error',

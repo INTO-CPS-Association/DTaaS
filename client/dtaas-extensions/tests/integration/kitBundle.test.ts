@@ -41,7 +41,7 @@ const out = mkdtempSync(path.join(tmpdir(), 'dtaas-kit-'));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 /**
- * Build the fixture kit with the SDK's `kitBuildConfig`. The kits of this
+ * Build the fixture kit with the `kitBuildConfig` of dtaas-extensions. The kits of this
  * repository are packages of their own and test their own bundles.
  */
 function build(): string {

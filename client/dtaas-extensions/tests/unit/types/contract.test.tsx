@@ -93,7 +93,7 @@ describe('contract types', () => {
     });
   });
 
-  it('reject an extension built for another SDK major', () => {
+  it('reject an extension built for another contract major', () => {
     // @ts-expect-error sdk must be 0
     const wrong: DtaasExtension = { id: 'x', name: 'x', version: '1', sdk: 2 };
     expect(wrong).toBeDefined();

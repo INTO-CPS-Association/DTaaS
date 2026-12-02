@@ -2,7 +2,7 @@
 
 This folder is the host side of `@into-cps-association/dtaas-extensions`. A
 domain extension, such as a building, wind or pump kit, is an npm package
-that adds pages to this client without changing its code. The SDK is the
+that adds pages to this client without changing its code. The package is the
 contract between the two: the types an extension implements and the
 services the client gives it.
 
@@ -98,14 +98,15 @@ offers it, so no extension imports the code of another.
 The client starts without an extension that fails a check and writes the
 reason to the browser console:
 
-- The SDK's `validateExtension` finds it malformed, for example a page that
-  is not loaded lazily.
+- `validateExtension` of dtaas-extensions finds it malformed, for example a page
+  that is not loaded lazily.
 - Its id is a core route of this client or the id of an earlier extension.
 - `REACT_APP_EXTENSIONS_DISABLED` lists it.
 - It is deployed and its script fails to load, registers no extension or
   registers an id other than the name of its folder.
 - Its `REACT_APP_EXT_<ID>_*` keys do not satisfy its config schema.
-- Its `apiRange` does not include the API version of this client's SDK.
+- Its `apiRange` does not include the API version of this client's copy of
+  dtaas-extensions.
 - It registers an anchor kind, a preset or a substrate that an earlier
   extension already registered.
 - It requires a service that no enabled extension provides. Leaving it out
