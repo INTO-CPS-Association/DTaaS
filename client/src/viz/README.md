@@ -8,30 +8,30 @@ architecture in the `dtaas-extensions` repository. The contract it implements,
 
 ## What Each File Does
 
-| File                  | Layer   | Role                                                                                    |
-| :-------------------- | :------ | :-------------------------------------------------------------------------------------- |
-| `transport.ts`        | 1       | What a live transport offers the signals service                                        |
-| `gatewayTransport.ts` | 1       | Live samples from the signals gateway, one stream for every path                        |
-| `gatewayEvents.ts`    | 1       | What each event of a gateway stream does                                                |
-| `transportState.ts`   | 1       | The sinks of each streamed path, and the state of the connection                        |
-| `streamResume.ts`     | 1       | The last event id and a planned end, kept for the next stream                           |
-| `laterTimer.ts`       | 1       | A timer that runs one action later, replaced by the next                                |
-| `gatewayHistory.ts`   | 1       | Past samples of signals from the signals gateway                                        |
-| `gateway.ts`          | 1       | The gateway's address and the token header of every request                             |
-| `sseStream.ts`        | 1       | Server-sent events read through fetch, so a request has a header                        |
-| `payload.ts`          | 1       | One broker message to one `SignalSample`                                                |
-| `deliveryTimings.ts`  | 1       | The source, gateway and arrival times of the last live samples                          |
-| `sampleStore.ts`      | 2       | Every recent sample of each signal, read by time                                        |
-| `playhead.ts`         | 2       | The one clock every page reads, live or scrubbed                                        |
-| `time.ts`             | 2       | When a playhead counts as live and the hour the timeline spans                          |
-| `signals.ts`          | 1 and 2 | The `signals` service: subscriptions, reads and connection state                        |
-| `connection.ts`       | 1       | Whether the transports behind some signals are delivering                               |
+| File                  | Layer   | Role                                                                                             |
+| :-------------------- | :------ | :----------------------------------------------------------------------------------------------- |
+| `transport.ts`        | 1       | What a live transport offers the signals service                                                 |
+| `gatewayTransport.ts` | 1       | Live samples from the signals gateway, one stream for every path                                 |
+| `gatewayEvents.ts`    | 1       | What each event of a gateway stream does                                                         |
+| `transportState.ts`   | 1       | The sinks of each streamed path, and the state of the connection                                 |
+| `streamResume.ts`     | 1       | The last event id and a planned end, kept for the next stream                                    |
+| `laterTimer.ts`       | 1       | A timer that runs one action later, replaced by the next                                         |
+| `gatewayHistory.ts`   | 1       | Past samples of signals from the signals gateway                                                 |
+| `gateway.ts`          | 1       | The gateway's address and the token header of every request                                      |
+| `sseStream.ts`        | 1       | Server-sent events read through fetch, so a request has a header                                 |
+| `payload.ts`          | 1       | One broker message to one `SignalSample`                                                         |
+| `deliveryTimings.ts`  | 1       | The source, gateway and arrival times of the last live samples                                   |
+| `sampleStore.ts`      | 2       | Every recent sample of each signal, read by time                                                 |
+| `playhead.ts`         | 2       | The one clock every page reads, live or scrubbed                                                 |
+| `time.ts`             | 2       | When a playhead counts as live and the hour the timeline spans                                   |
+| `signals.ts`          | 1 and 2 | The `signals` service: subscriptions, reads and connection state                                 |
+| `connection.ts`       | 1       | Whether the transports behind some signals are delivering                                        |
 | `encodings.ts`        | 4       | From a value to visual properties, such as a colour, with the colour schemes of dtaas-extensions |
-| `resolve.ts`          | 4       | Every encoding of a `visualisation.json` at one instant                                 |
-| `vizService.ts`       | 3 and 5 | The `viz` service: the file and what extensions contribute                              |
-| `createCore.ts`       |         | The core of a deployment, from `env.js`                                                 |
-| `substrates/`         | 3       | The standard `image` and `embed` substrates                                             |
-| `components/`         | 5       | The viewer and the timeline the View tab draws                                          |
+| `resolve.ts`          | 4       | Every encoding of a `visualisation.json` at one instant                                          |
+| `vizService.ts`       | 3 and 5 | The `viz` service: the file and what extensions contribute                                       |
+| `createCore.ts`       |         | The core of a deployment, from `env.js`                                                          |
+| `substrates/`         | 3       | The standard `image` and `embed` substrates                                                      |
+| `components/`         | 5       | The viewer and the timeline the View tab draws                                                   |
 
 ## The Standard Substrates
 
