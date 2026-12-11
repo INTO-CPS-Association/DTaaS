@@ -41,10 +41,10 @@ flowchart LR
   needs them, its own metadata tables.
 - The dtaas-extensions package gives every kit the contract, a template and a
   fake host for tests. It lives in the `dtaas-extensions` repository, named
-  `dtaas-sdk` until 18 November 2026, next to the example kits `bim` and
-  `soil-kit` and the `hello-kit` template. The npm package is named
-  `@into-cps-association/dtaas-extensions` from version 0.2.0 on. It was
-  `@into-cps-association/dtaas-sdk` before.
+  `dtaas-sdk` until 18 November 2026, next to the kits in `kits/`:
+  `bim-kit`, `soil-kit` and the `hello-kit` template. The package is named
+  `@into-cps-association/dtaas-extensions` and is not published to npm. The
+  client keeps a copy of it in `client/dtaas-extensions/`.
 
 ## What a Kit Is
 

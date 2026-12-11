@@ -14,17 +14,17 @@ from `soil-kit`.
 
 ## Where the Contract Lives
 
-The code of the contract lives in the client core, in
-`client/dtaas-extensions/`, under the package name
-`@into-cps-association/dtaas-extensions`. The client links it with
-`link:./dtaas-extensions` and builds and tests it from source with its own
-toolchain. `yarn test:dtaas-extensions` runs its tests.
+The contract lives in the `dtaas-extensions` repository under the package name
+`@into-cps-association/dtaas-extensions`. It defines the interfaces and nothing
+else. A kit implements `DtaasExtension` and uses `HostServices`. This folder
+implements `HostServices` and uses `DtaasExtension`. The kits live in the same
+repository, in `kits/`, and the client code imports no kit.
 
-The same package is published from the `dtaas-extensions` repository under
-that name from version 0.2.0 on. It was `@into-cps-association/dtaas-sdk`
-before. Once that version is published, the client depends on it from npm and
-`client/dtaas-extensions/` is removed. Until then an extension installed from
-npm that imports the package name resolves to the local copy.
+The package is not published to npm. `client/dtaas-extensions/` holds a copy
+of its `src/`, linked with `link:./dtaas-extensions`, and
+`yarn test:dtaas-extensions` runs its tests. The copy is not edited here: a
+change to the contract is made in `dtaas-extensions` first and then copied. An
+extension that imports the package name resolves to this copy.
 
 ## Adding an Extension
 

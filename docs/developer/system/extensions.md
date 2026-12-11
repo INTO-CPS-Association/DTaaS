@@ -8,10 +8,10 @@ pages.
 
 ## Packages Used by the Client
 
-| Package                                  | Source                                        | Role in the client                                                                                                                            |
-| :--------------------------------------- | :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@into-cps-association/dt-automation`    | `lib/dt-automation/` in this repository       | Data, state and GitLab operations for creating, managing and executing DTs. The client takes it from npm (`^0.2.0` in `client/package.json`). |
-| `@into-cps-association/dtaas-extensions` | `client/dtaas-extensions/` in this repository | The contract between the client and its domain extensions. The client links the local package (`link:./dtaas-extensions`).                    |
+| Package                                  | Source                                                                            | Role in the client                                                                                                                            |
+| :--------------------------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@into-cps-association/dt-automation`    | `lib/dt-automation/` in this repository                                           | Data, state and GitLab operations for creating, managing and executing DTs. The client takes it from npm (`^0.2.0` in `client/package.json`). |
+| `@into-cps-association/dtaas-extensions` | `client/dtaas-extensions/`, a copy of `src/` of the `dtaas-extensions` repository | The contract between the client and its domain extensions. It is not published to npm. The client links the copy (`link:./dtaas-extensions`). |
 
 The [client page](../codebase/client.md) describes the classes of
 `dt-automation`, and [Publish Packages](../codebase/publish-packages.md)
