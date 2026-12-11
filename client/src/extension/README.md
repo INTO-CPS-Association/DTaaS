@@ -6,27 +6,25 @@ that adds pages to this client without changing its code. The package is the
 contract between the two: the types an extension implements and the
 services the client gives it.
 
-The Buildings page is the first extension: `extensions/bim/`, which takes the
-extension of the `./dtaas` entry of `@into-cps-association/bim-kit` and adds the
-`aec` substrate. The client must still build and pass its tests with the list in
-`src/extensions.ts` empty.
+The client compiles in no domain extension: the list in `src/extensions.ts`
+is empty. Each domain comes from its kit as a deployed bundle, so the client
+carries no domain code that could drift from the kit. The Buildings page and
+the `aec` substrate come from `@into-cps-association/bim-kit` and the Soil page
+from `soil-kit`.
 
 ## Where the Contract Lives
 
-The code of the contract lives in the client core, in
-`client/dtaas-extensions/`, under the package name
-`@into-cps-association/dtaas-extensions`. The client links it with
-`link:./dtaas-extensions` and builds and tests it from source with its own
-toolchain. `yarn test:dtaas-extensions` runs its tests.
+The contract lives in the `dtaas-extensions` repository under the package name
+`@into-cps-association/dtaas-extensions`. It defines the interfaces and nothing
+else. A kit implements `DtaasExtension` and uses `HostServices`. This folder
+implements `HostServices` and uses `DtaasExtension`. The kits live in the same
+repository, in `kits/`, and the client code imports no kit.
 
-The same package is published from the `dtaas-extensions` repository under
-that name from version 0.2.0 on. It was `@into-cps-association/dtaas-sdk`
-before. Once that version is published, the client depends on it from npm and
-`client/dtaas-extensions/` is removed. Until then an extension installed from
-npm that imports the package name resolves to the local copy. `bim-kit` 0.2.0
-still imports the former name, so `vite.config.ts` aliases
-`@into-cps-association/dtaas-sdk` to the same local copy until a `bim-kit`
-release imports the new name.
+The package is not published to npm. `client/dtaas-extensions/` holds a copy
+of its `src/`, linked with `link:./dtaas-extensions`, and
+`yarn test:dtaas-extensions` runs its tests. The copy is not edited here: a
+change to the contract is made in `dtaas-extensions` first and then copied. An
+extension that imports the package name resolves to this copy.
 
 ## Adding an Extension
 
@@ -40,10 +38,11 @@ To compile one in:
 To deploy one, without a rebuild:
 
 1. Build it with `kitBuildConfig` from `@into-cps-association/dtaas-extensions/deploy`,
-   which writes one script.
+   which writes one script. Every kit of the `kits/` folder of the
+   dtaas-extensions repository does this with its own `yarn build:kit`.
 1. Copy the script to `extensions/<id>/index.js` next to `env.js`.
 1. List the path in `REACT_APP_EXTENSIONS_DEPLOYED`, for example
-   `'extensions/soil/index.js'`.
+   `'extensions/hello/index.js'`.
 
 `index.tsx` loads the listed scripts before the client's own modules, because
 the store and the routes read the registry when they are imported. Before the
@@ -96,7 +95,7 @@ offers it, so no extension imports the code of another.
 
 ## When an Extension Is Left Out
 
-The client starts without an extension that fails a check, and writes the
+The client starts without an extension that fails a check and writes the
 reason to the browser console:
 
 - `validateExtension` of dtaas-extensions finds it malformed, for example a page
@@ -158,7 +157,7 @@ export const extension = defineExtension({
   id: 'automation',
   name: 'Automation',
   version: '0.1.0',
-  sdk: 1,
+  sdk: 0,
   routes: [
     { path: '', element: lazy(() => import('./pages/AutomationPage')) },
     { path: 'library', element: lazy(() => import('./pages/LibraryPage')) },

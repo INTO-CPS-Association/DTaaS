@@ -41,10 +41,10 @@ flowchart LR
   needs them, its own metadata tables.
 - The dtaas-extensions package gives every kit the contract, a template and a
   fake host for tests. It lives in the `dtaas-extensions` repository, named
-  `dtaas-sdk` until 18 November 2026, next to the example kits `bim` and
-  `soil-kit` and the `hello-kit` template. The npm package is named
-  `@into-cps-association/dtaas-extensions` from version 0.2.0 on. It was
-  `@into-cps-association/dtaas-sdk` before.
+  `dtaas-sdk` until 18 November 2026, next to the kits in `kits/`:
+  `bim-kit`, `soil-kit` and the `hello-kit` template. The package is named
+  `@into-cps-association/dtaas-extensions` and is not published to npm. The
+  client keeps a copy of it in `client/dtaas-extensions/`.
 
 ## What a Kit Is
 
@@ -240,8 +240,9 @@ Integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Int
 1. Each kit may create its own metadata tables, as long as they follow the
    naming convention and join with the shared tables and the tables of other
    kits through `device_id` (K11).
-2. The kits live in the `dtaas-extensions` repository, as `examples/bim` and
-   `examples/soil-kit`, decided with the maintainer on 18 November 2026.
+2. The kits live in the `dtaas-extensions` repository, decided with the
+   maintainer on 18 November 2026, each a package of its own under `kits/`:
+   `kits/bim-kit` and `kits/soil-kit`.
    `bim-kit` leaves the `ifc-utils` repository and `soil-kit` leaves its own
    repository.
 3. The Digital Twins page has the tabs Execute, View, Manage and Create, on
