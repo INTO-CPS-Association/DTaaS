@@ -12,7 +12,18 @@
           "allowJs": true,
           "noUnusedLocals": false,
           "types": ["jest", "node", "react"],
-          "esModuleInterop": true
+          "esModuleInterop": true,
+          "baseUrl": ".",
+          "paths": {
+            "*": ["./src/*"],
+            "test/*": ["./test/*"],
+            "@into-cps-association/dtaas-extensions": [
+              "dtaas-extensions/src/index.ts"
+            ],
+            "@into-cps-association/dtaas-extensions/*": [
+              "dtaas-extensions/src/*/index.ts"
+            ]
+          }
         }
       }
     ]
@@ -27,7 +38,9 @@
   "coveragePathIgnorePatterns": [
     "node_modules",
     "build",
+    "extensions",
     "src/index.tsx",
+    "src/startClient.tsx",
     "src/AppProvider.tsx",
     "src/store/store.ts",
     "src/preview/util/gitlabDriver.ts"
@@ -45,7 +58,8 @@
     "^test/(.*)$": "<rootDir>/test/$1",
     "\\.(css|less|scss)$": "<rootDir>/test/__mocks__/styleMock.ts",
     "^uuid$": "<rootDir>/test/__mocks__/uuidMock.ts",
-    "^@into-cps-association/bim-kit/react$": "<rootDir>/test/__mocks__/bimViewerMock.tsx"
+    "^@into-cps-association/dtaas-extensions$": "<rootDir>/dtaas-extensions/src/index.ts",
+    "^@into-cps-association/dtaas-extensions/(core|react|schema|testing|eslint)$": "<rootDir>/dtaas-extensions/src/$1/index.ts"
   },
   "maxWorkers": 3,
   "setupFiles": ["<rootDir>/test/setupTests.ts"]
