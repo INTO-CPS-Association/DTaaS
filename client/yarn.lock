@@ -762,7 +762,7 @@
     rate-limiter-flexible "^8.0.1"
     xcase "^2.0.1"
 
-"@gitbeaker/rest@^43.8.0":
+"@gitbeaker/rest@43.8.0", "@gitbeaker/rest@^43.8.0":
   version "43.8.0"
   resolved "https://registry.npmjs.org/@gitbeaker/rest/-/rest-43.8.0.tgz"
   integrity sha512-xxqsNsUXaFang9b2e/NTIgqUeuUlifA2Opy1mOVqTDuJZZNIOTgUNyziwBJoleBhMC0XuvY3JNVMWthufcVjRw==
@@ -801,13 +801,6 @@
   resolved "https://registry.npmjs.org/@humanwhocodes/retry/-/retry-0.4.3.tgz"
   integrity sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==
 
-"@into-cps-association/bim-kit@0.1.1":
-  version "0.1.1"
-  resolved "https://registry.npmjs.org/@into-cps-association/bim-kit/-/bim-kit-0.1.1.tgz"
-  integrity sha512-zyOdyjPJ8MgykhHdidhAQq+tE944rm0BoGGiQUQtt5r8/WjzcP9UOFqaaoqGJ8NuMbIru2BgDkV8PYrtUc8EHA==
-  dependencies:
-    web-ifc "0.0.77"
-
 "@into-cps-association/dt-automation@^0.2.0":
   version "0.2.0"
   resolved "https://registry.npmjs.org/@into-cps-association/dt-automation/-/dt-automation-0.2.0.tgz"
@@ -816,6 +809,10 @@
     "@gitbeaker/rest" "^43.8.0"
     "@reduxjs/toolkit" "^2.13.0"
     uuid "^14.0.2"
+
+"@into-cps-association/dtaas-extensions@link:./dtaas-extensions":
+  version "0.0.0"
+  uid ""
 
 "@isaacs/cliui@^8.0.2":
   version "8.0.2"
@@ -6011,6 +6008,11 @@ scheduler@^0.28.0:
   resolved "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz"
   integrity sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==
 
+semver@7.8.6:
+  version "7.8.6"
+  resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
+  integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
+
 semver@^5.5.0:
   version "5.7.2"
   resolved "https://registry.npmjs.org/semver/-/semver-5.7.2.tgz"
@@ -6741,11 +6743,6 @@ w3c-xmlserializer@^5.0.0:
   dependencies:
     xml-name-validator "^5.0.0"
 
-web-ifc@0.0.77:
-  version "0.0.77"
-  resolved "https://registry.npmjs.org/web-ifc/-/web-ifc-0.0.77.tgz"
-  integrity sha512-VzQ0W/Iiqbidxn1ECUvz6qJ6p2sXBVNcOsUOBCETzy77psAH6yFLKQm74aXabkx3JH4OvFVHe8k1qS6+Z2zl1w==
-
 webidl-conversions@^7.0.0:
   version "7.0.0"
   resolved "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-7.0.0.tgz"
@@ -7005,7 +7002,7 @@ yocto-queue@^0.1.0:
   resolved "https://registry.npmjs.org/zod-validation-error/-/zod-validation-error-4.0.2.tgz"
   integrity sha512-Q6/nZLe6jxuU80qb/4uJ4t5v2VEZ44lzQjPDhYJNztRQ4wyWc6VF3D3Kb/fAuPetZQnhS3hnajCf9CsWesghLQ==
 
-zod@4.6.5, "zod@^3.25.0 || ^4.0.0":
-  version "4.6.5"
-  resolved "https://registry.npmjs.org/zod/-/zod-4.6.5.tgz"
-  integrity sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==
+zod@4.6.7, "zod@^3.25.0 || ^4.0.0":
+  version "4.6.7"
+  resolved "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz"
+  integrity sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==

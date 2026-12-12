@@ -62,10 +62,15 @@ jobs:
           yarn build
           yarn config:test
 
+      - name: Scan the built client for secrets
+        run: |
+          yarn test:build
+
       - name: Run client unit and integration tests
         run: |
           yarn test:int
           yarn test:unit
+          yarn test:dtaas-extensions
           yarn test:coverage:int-unit
 
       - name: Upload unit and integration test coverage to Codecov
