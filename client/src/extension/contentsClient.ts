@@ -144,16 +144,17 @@ async function assertMayWrite(
   }
 }
 
-/** Move the written partial file to the real name, over an old file or not. */
-async function placePartial(
-  write: PartialWrite,
-  target: string,
-  overwrite: boolean,
-): Promise<void> {
-  if (overwrite && !(await isFree(target))) {
-    await replace(write);
+/** Give the written partial file its real name. */
+async function placeNew(write: PartialWrite): Promise<void> {
+  await rename(write.partial, write.headers, write.path);
+}
+
+/** Give the written partial file its real name, over an old file if any. */
+async function placeOver(write: PartialWrite, target: string): Promise<void> {
+  if (await isFree(target)) {
+    await placeNew(write);
   } else {
-    await rename(write.partial, write.headers, write.path);
+    await replace(write);
   }
 }
 
@@ -176,7 +177,11 @@ async function put(
   const write: PartialWrite = { url, path, partial, headers: writeHeaders() };
   try {
     await writePartial(partial, write.headers, bytes);
-    await placePartial(write, target, overwrite);
+    if (overwrite) {
+      await placeOver(write, target);
+    } else {
+      await placeNew(write);
+    }
   } catch (error) {
     await discard(partial, write.headers);
     throw error;

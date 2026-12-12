@@ -30,7 +30,9 @@ const entryOf = (item: unknown, index: number): Entry[] =>
 
 /** The object items of a list; non-objects are reported by `checkShapes`. */
 export const entries = (value: unknown): Entry[] =>
-  Array.isArray(value) ? value.flatMap(entryOf) : [];
+  Array.isArray(value)
+    ? value.flatMap((item, index) => entryOf(item, index))
+    : [];
 
 export const visualisationOf = (
   ext: UntypedExtension,

@@ -28,7 +28,10 @@ const fileKey = (repo: string, ref: string, path: string) =>
   `${repo}@${ref}:${path}`;
 
 /** Actions after which the file is gone from its previous path. */
-const REMOVES_PREVIOUS: readonly FileChange['action'][] = ['delete', 'move'];
+const REMOVES_PREVIOUS: ReadonlySet<FileChange['action']> = new Set([
+  'delete',
+  'move',
+]);
 
 const applyChange = (
   files: Map<string, Uint8Array>,
@@ -37,7 +40,7 @@ const applyChange = (
 ) => {
   const previous = key(change.previousPath ?? change.path);
   const carried = files.get(previous);
-  if (REMOVES_PREVIOUS.includes(change.action)) files.delete(previous);
+  if (REMOVES_PREVIOUS.has(change.action)) files.delete(previous);
   if (change.action !== 'delete') {
     files.set(key(change.path), toBytes(change.content ?? carried ?? ''));
   }
