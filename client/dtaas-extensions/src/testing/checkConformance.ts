@@ -7,6 +7,7 @@ import fakeHostServices, {
   type FakeHostServices,
 } from './fakeHostServices';
 import collectMountables from './collectMountables';
+import messageOf from './messageOf';
 import mountOne from './mountOne';
 import installSocketGuard from './socketGuard';
 
@@ -48,9 +49,7 @@ const setupErrors = async (ext: DtaasExtension, host: FakeHostServices) => {
     await ext.setup?.(host);
     return [];
   } catch (error) {
-    return [
-      `setup() failed: ${error instanceof Error ? error.message : String(error)}`,
-    ];
+    return [`setup() failed: ${messageOf(error)}`];
   }
 };
 

@@ -8,25 +8,30 @@ import type {
   SignalSink,
 } from '@into-cps-association/dtaas-extensions';
 
+type Sinks = Map<string, Set<SignalSink>>;
+
+/** Give the sink to one path, and say whether the path is new. */
+function addOne(sinks: Sinks, path: string, sink: SignalSink): boolean {
+  const set = sinks.get(path) ?? new Set<SignalSink>();
+  sinks.set(path, set.add(sink));
+  return set.size === 1;
+}
+
+/** Take the sink from one path, and say whether the path is now gone. */
+function removeOne(sinks: Sinks, path: string, sink: SignalSink): boolean {
+  const set = sinks.get(path);
+  if (!set?.delete(sink) || set.size > 0) return false;
+  return sinks.delete(path);
+}
+
 /** The sinks of each path, and whether a change altered the set of paths. */
 export function pathBook() {
-  const sinks = new Map<string, Set<SignalSink>>();
+  const sinks: Sinks = new Map();
   // Every path gets the sink, so the loop must not stop at the first new one.
-  const add = (paths: readonly string[], sink: SignalSink) => {
-    let changed = false;
-    paths.forEach((path) => {
-      const set = sinks.get(path) ?? new Set<SignalSink>();
-      sinks.set(path, set.add(sink));
-      if (set.size === 1) changed = true;
-    });
-    return changed;
-  };
+  const add = (paths: readonly string[], sink: SignalSink) =>
+    paths.map((path) => addOne(sinks, path, sink)).includes(true);
   const remove = (paths: readonly string[], sink: SignalSink) =>
-    paths.filter((path) => {
-      const set = sinks.get(path);
-      if (!set?.delete(sink) || set.size > 0) return false;
-      return sinks.delete(path);
-    });
+    paths.filter((path) => removeOne(sinks, path, sink));
   return {
     add,
     remove,

@@ -135,20 +135,41 @@ const failure = (
   ) as z.ZodError<Asset>,
 });
 
+type Transport = Asset['transports'][number];
+
+const transportOrigin = (transport: Transport) =>
+  transport.url === undefined ? undefined : originOf(transport.url);
+
+const originIssue = (
+  allowed: ReadonlySet<string | undefined>,
+  transport: Transport,
+  i: number,
+) => {
+  const origin = transportOrigin(transport);
+  return origin === undefined || allowed.has(origin)
+    ? []
+    : [
+        {
+          path: ['transports', i, 'url'],
+          message: `The origin ${origin} is not one this deployment allows`,
+        },
+      ];
+};
+
 const originIssues = (asset: Asset, policy: AssetPolicy) => {
   const allowed = new Set(policy.allowedOrigins.map(originOf));
-  return asset.transports.flatMap((transport, i) => {
-    const origin =
-      transport.url === undefined ? undefined : originOf(transport.url);
-    return origin === undefined || allowed.has(origin)
-      ? []
-      : [
-          {
-            path: ['transports', i, 'url'],
-            message: `The origin ${origin} is not one this deployment allows`,
-          },
-        ];
-  });
+  return asset.transports.flatMap((transport, i) =>
+    originIssue(allowed, transport, i),
+  );
+};
+
+const withPolicy = (
+  result: z.ZodSafeParseResult<Asset>,
+  policy: AssetPolicy,
+): z.ZodSafeParseResult<Asset> => {
+  if (!result.success) return result;
+  const issues = originIssues(result.data, policy);
+  return issues.length === 0 ? result : failure(issues);
 };
 
 /**
@@ -160,22 +181,25 @@ export const parseVisualisationAsset = (
   policy?: AssetPolicy,
 ): z.ZodSafeParseResult<Asset> => {
   const result = visualisationAssetSchema.safeParse(json);
-  if (!result.success || policy === undefined) return result;
-  const issues = originIssues(result.data, policy);
-  return issues.length === 0 ? result : failure(issues);
+  return policy === undefined ? result : withPolicy(result, policy);
 };
 
-/** The size of `input` in bytes, or `undefined` once it is above the bound. */
-const sizeOf = (input: string | Uint8Array): number | undefined => {
-  if (typeof input !== 'string') {
-    return input.byteLength > MAX_ASSET_BYTES ? undefined : input.byteLength;
-  }
+const withinBound = (bytes: number): number | undefined =>
+  bytes > MAX_ASSET_BYTES ? undefined : bytes;
+
+const stringSize = (input: string): number | undefined => {
   // Every UTF-16 unit takes at least one byte in UTF-8, so a longer string is
   // too large without encoding it.
   if (input.length > MAX_ASSET_BYTES) return undefined;
-  const bytes = new TextEncoder().encode(input).byteLength;
-  return bytes > MAX_ASSET_BYTES ? undefined : bytes;
+  return withinBound(new TextEncoder().encode(input).byteLength);
 };
+
+/** The size of `input` in bytes, or `undefined` once it is above the bound. */
+const sizeOf = (input: string | Uint8Array): number | undefined =>
+  typeof input === 'string' ? stringSize(input) : withinBound(input.byteLength);
+
+const textOf = (input: string | Uint8Array): string =>
+  typeof input === 'string' ? input : new TextDecoder().decode(input);
 
 /**
  * Reads a `visualisation.json` as a host does: refuses more than
@@ -196,9 +220,7 @@ export const readVisualisationAsset = (
   }
   let json: unknown;
   try {
-    json = JSON.parse(
-      typeof input === 'string' ? input : new TextDecoder().decode(input),
-    );
+    json = JSON.parse(textOf(input));
   } catch {
     return failure([{ path: [], message: 'The asset is not valid JSON' }]);
   }

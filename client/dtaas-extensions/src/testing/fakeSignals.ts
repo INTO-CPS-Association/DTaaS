@@ -81,12 +81,20 @@ const createSampleStore = () => {
       const found = latestAtOrBefore(matching([path], channel), t);
       return found && toSampled(found);
     },
-    between: (paths: string[], channel: Channel, from: number, to: number) =>
+    // One tuple, so the arguments of `range` pass through unchanged.
+    between: ([paths, channel, from, to]: RangeArgs) =>
       matching(paths, channel)
         .filter((s) => s.ts >= from && s.ts <= to)
         .sort((a, b) => a.ts - b.ts),
   };
 };
+
+type RangeArgs = Parameters<SignalsService['range']>;
+
+const isFor = (
+  { paths, channel }: Subscription,
+  sample: SignalSample,
+): boolean => channel === sample.channel && paths.has(sample.signalPath);
 
 const createSubscriptions = () => {
   const subscriptions = new Set<Subscription>();
@@ -99,10 +107,8 @@ const createSubscriptions = () => {
       };
     },
     deliver: (sample: SignalSample) =>
-      subscriptions.forEach(({ paths, channel, sink }) => {
-        if (channel === sample.channel && paths.has(sample.signalPath)) {
-          sink(sample);
-        }
+      subscriptions.forEach((subscription) => {
+        if (isFor(subscription, sample)) subscription.sink(sample);
       }),
   };
 };
@@ -126,7 +132,7 @@ const createFakeSignals = (options: FakeSignalsOptions = {}): FakeSignals => {
     },
     subscribe: subscriptions.add,
     valueAt: (path, channel, t = playhead.get()) => store.at(path, channel, t),
-    range: (...args) => settle(() => store.between(...args)),
+    range: (...args) => settle(() => store.between(args)),
   };
 };
 

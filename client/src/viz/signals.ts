@@ -134,18 +134,29 @@ function ranger(
   history?: SignalHistory,
 ) {
   const loader = history && createHistoryLoader(history, store, coverage);
-  const range: SignalsService['range'] = async (paths, channel, from, to) => {
-    await loader?.load(paths, channel, from, to);
+  const range: SignalsService['range'] = async (...args) => {
+    await loader?.load(...args);
+    const [paths, channel, from, to] = args;
     return paths.flatMap((path) => store.range(path, channel, from, to));
   };
   return { range, state: loader ?? NO_HISTORY };
 }
 
-export default function createSignals(
+/** The arguments of `createSignals`, in the order its callers pass them. */
+type SignalsArgs = [
   transports: readonly LiveTransport[],
-  store: SampleStore = createSampleStore(),
+  store?: SampleStore,
   history?: SignalHistory,
-  now: () => number = Date.now,
+  now?: () => number,
+];
+
+export default function createSignals(
+  ...[
+    transports,
+    store = createSampleStore(),
+    history,
+    now = Date.now,
+  ]: SignalsArgs
 ): CoreSignals {
   const playhead = createPlayhead(now);
   const coverage = createHistoryCoverage();

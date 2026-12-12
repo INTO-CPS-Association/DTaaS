@@ -1,21 +1,21 @@
 import { API_MAJOR } from '../constants';
 import { isApiRange, satisfiesApiRange } from '../apiRange';
 import {
+  hasValidId,
   ID_PATTERN,
+  isNonEmptyString,
   isObject,
   LIST_SPECS,
+  type ListSpec,
   type UntypedExtension,
   visualisationOf,
 } from './validationUtils';
-
-const isNonEmptyString = (value: unknown) =>
-  typeof value === 'string' && value !== '';
 
 const checkId = (
   ext: UntypedExtension,
   reservedIds: readonly string[],
 ): string[] => {
-  if (typeof ext.id !== 'string' || !ID_PATTERN.test(ext.id)) {
+  if (!hasValidId(ext)) {
     return [`id must be a string matching ${ID_PATTERN.source}`];
   }
   return reservedIds.includes(ext.id)
@@ -23,20 +23,22 @@ const checkId = (
     : [];
 };
 
+const hostApiProblem = (apiRange: string, hostApiVersion: string): string[] =>
+  satisfiesApiRange(hostApiVersion, apiRange)
+    ? []
+    : [
+        `apiRange "${apiRange}" does not include this host's API ${hostApiVersion}`,
+      ];
+
 /** The declared API range, which the host's API version must satisfy. */
 const checkApiRange = (
   ext: UntypedExtension,
   hostApiVersion: string,
 ): string[] => {
   if (ext.apiRange === undefined) return [];
-  if (!isApiRange(ext.apiRange)) {
-    return ['apiRange must be a version range such as "^0.2"'];
-  }
-  return satisfiesApiRange(hostApiVersion, ext.apiRange)
-    ? []
-    : [
-        `apiRange "${ext.apiRange}" does not include this host's API ${hostApiVersion}`,
-      ];
+  return isApiRange(ext.apiRange)
+    ? hostApiProblem(ext.apiRange, hostApiVersion)
+    : ['apiRange must be a version range such as "^0.2"'];
 };
 
 /** id, name, version, sdk major and API range. */
@@ -58,18 +60,19 @@ const nonObjectItems = (label: string, items: unknown[]): string[] =>
     isObject(item) ? [] : [`${label}[${i}] must be an object`],
   );
 
-/** Contribution containers and their items have the right JavaScript type. */
-export const checkShapes = (ext: UntypedExtension): string[] => {
-  const errors: string[] = [];
-  if (ext.visualisation !== undefined && !visualisationOf(ext)) {
-    errors.push('visualisation must be an object');
-  }
-  LIST_SPECS.forEach((spec) => {
-    const value = spec.pick(ext);
-    if (value !== undefined && !Array.isArray(value)) {
-      errors.push(`${spec.label} must be an array`);
-    }
-    if (Array.isArray(value)) errors.push(...nonObjectItems(spec.label, value));
-  });
-  return errors;
+const visualisationShape = (ext: UntypedExtension): string[] =>
+  ext.visualisation === undefined || visualisationOf(ext)
+    ? []
+    : ['visualisation must be an object'];
+
+const listShape = (ext: UntypedExtension, spec: ListSpec): string[] => {
+  const value = spec.pick(ext);
+  if (Array.isArray(value)) return nonObjectItems(spec.label, value);
+  return value === undefined ? [] : [`${spec.label} must be an array`];
 };
+
+/** Contribution containers and their items have the right JavaScript type. */
+export const checkShapes = (ext: UntypedExtension): string[] => [
+  ...visualisationShape(ext),
+  ...LIST_SPECS.flatMap((spec) => listShape(ext, spec)),
+];

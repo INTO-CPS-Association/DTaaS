@@ -93,13 +93,17 @@ function fromObject(data: Record<string, unknown>): Decoded | undefined {
   };
 }
 
-function fromJson(text: string): Decoded | undefined {
-  let data: unknown;
+/** The JSON value of `text`, or undefined when it is not JSON. */
+function parseJson(text: string): unknown {
   try {
-    data = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
+}
+
+function fromJson(text: string): Decoded | undefined {
+  const data = parseJson(text);
   if (typeof data === 'number') return { value: data };
   if (data === null || typeof data !== 'object' || Array.isArray(data)) {
     return undefined;
@@ -130,12 +134,16 @@ export function decodePayload(text: string): Decoded | undefined {
  * `twinId` names the twin whose declaration lists the path, when the source
  * knows it.
  */
-export function sampleFrom(
+type SampleFromArgs = [
   path: string,
   text: string,
   channel: Channel,
   now: number,
-  twinId = '',
+  twinId?: string,
+];
+
+export function sampleFrom(
+  ...[path, text, channel, now, twinId = '']: SampleFromArgs
 ): SignalSample | undefined {
   const decoded = decodePayload(text);
   if (!decoded) return undefined;

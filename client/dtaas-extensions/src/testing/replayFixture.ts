@@ -32,6 +32,43 @@ const frameTimes = (from: number, to: number, step: number): number[] => {
   return Array.from({ length: count }, (_, i) => from + i * step);
 };
 
+/** The fake signals and the samples still to emit, read path by path. */
+interface Replay {
+  readonly signals: FakeSignals;
+  readonly pending: SignalSample[];
+  readonly paths: readonly string[];
+  readonly channel: Channel;
+}
+
+/** How many of the sorted `pending` samples the playhead reaches at `t`. */
+const reachedCount = (pending: readonly SignalSample[], t: number) => {
+  const firstAhead = pending.findIndex((s) => s.ts > t);
+  return firstAhead === -1 ? pending.length : firstAhead;
+};
+
+const frameAt = (replay: Replay, t: number): ReplayFrame => {
+  const { signals, pending, paths, channel } = replay;
+  signals.emit(...pending.splice(0, reachedCount(pending, t)));
+  signals.playhead.set(t);
+  const values = Object.fromEntries(
+    paths.map((path) => [path, signals.valueAt(path, channel, t)]),
+  );
+  return { t, values };
+};
+
+/** The frame times of `options`, defaulting to the span of the samples. */
+const replayTimes = (
+  sorted: readonly SignalSample[],
+  options: ReplayOptions,
+) => {
+  const { from = sorted[0].ts, to = sorted[sorted.length - 1].ts } = options;
+  return frameTimes(from, to, options.step);
+};
+
+const allPaths = (samples: readonly SignalSample[]) => [
+  ...new Set(samples.map((s) => s.signalPath)),
+];
+
 /**
  * Replays a recorded stream through fake signals: before each frame, emits
  * the samples the playhead has reached, then reads every path at the
@@ -45,22 +82,13 @@ const replayFixture = (
   if (!(options.step > 0)) throw new Error('step must be a positive number');
   if (samples.length === 0) return [];
   const pending = [...samples].sort((a, b) => a.ts - b.ts);
-  const timestamps = pending.map((s) => s.ts);
-  const paths = options.paths ?? [...new Set(pending.map((s) => s.signalPath))];
-  const channel = options.channel ?? 'measured';
-  const { from = timestamps[0], to = timestamps[timestamps.length - 1] } =
-    options;
-  return frameTimes(from, to, options.step).map((t) => {
-    const reached = pending.findIndex((s) => s.ts > t);
-    host.signals.emit(
-      ...pending.splice(0, reached === -1 ? pending.length : reached),
-    );
-    host.signals.playhead.set(t);
-    const values = Object.fromEntries(
-      paths.map((path) => [path, host.signals.valueAt(path, channel, t)]),
-    );
-    return { t, values };
-  });
+  const replay: Replay = {
+    signals: host.signals,
+    pending,
+    paths: options.paths ?? allPaths(pending),
+    channel: options.channel ?? 'measured',
+  };
+  return replayTimes(pending, options).map((t) => frameAt(replay, t));
 };
 
 export default replayFixture;

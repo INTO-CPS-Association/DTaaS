@@ -8,26 +8,44 @@ import {
   visualisationOf,
 } from './validationUtils';
 
-const ELEMENT_LISTS = ['routes', 'digitalTwinTabs', 'assetPreviews'];
-const LOADER_LISTS = [
-  'visualisation.converters',
-  'visualisation.fieldKernels',
-  'visualisation.substrates',
+/** Lists whose entries must load their code lazily, and how to tell. */
+interface LazinessRule {
+  readonly lists: readonly string[];
+  readonly property: string;
+  readonly isLazy: (value: unknown) => boolean;
+  readonly problem: string;
+}
+
+const LAZINESS_RULES: readonly LazinessRule[] = [
+  {
+    lists: ['routes', 'digitalTwinTabs', 'assetPreviews'],
+    property: 'element',
+    isLazy: isLazyComponent,
+    problem: 'element must be a React.lazy component',
+  },
+  {
+    lists: [
+      'visualisation.converters',
+      'visualisation.fieldKernels',
+      'visualisation.substrates',
+    ],
+    property: 'load',
+    isLazy: isLazyLoader,
+    problem: 'load must be a zero-argument function returning import()',
+  },
 ];
 
 const checkEntries = (
   ext: UntypedExtension,
   spec: ListSpec,
-  property: string,
-  problem: string,
-): string[] => {
-  const isLazy = property === 'element' ? isLazyComponent : isLazyLoader;
-  return entries(spec.pick(ext)).flatMap((entry) =>
-    isLazy(entry.item[property])
-      ? []
-      : [`${entryLabel(spec, entry)}: ${problem}`],
-  );
-};
+  rule: LazinessRule,
+): string[] =>
+  entries(spec.pick(ext))
+    .filter((entry) => !rule.isLazy(entry.item[rule.property]))
+    .map((entry) => `${entryLabel(spec, entry)}: ${rule.problem}`);
+
+const checkRule = (ext: UntypedExtension, rule: LazinessRule): string[] =>
+  rule.lists.flatMap((label) => checkEntries(ext, listSpec(label), rule));
 
 const checkInspectorPanel = (ext: UntypedExtension): string[] => {
   const panel = visualisationOf(ext)?.inspectorPanel;
@@ -38,22 +56,7 @@ const checkInspectorPanel = (ext: UntypedExtension): string[] => {
 
 /** Heavy code stays out of the host's entry chunk (goal 4). */
 const checkLaziness = (ext: UntypedExtension): string[] => [
-  ...ELEMENT_LISTS.flatMap((label) =>
-    checkEntries(
-      ext,
-      listSpec(label),
-      'element',
-      'element must be a React.lazy component',
-    ),
-  ),
-  ...LOADER_LISTS.flatMap((label) =>
-    checkEntries(
-      ext,
-      listSpec(label),
-      'load',
-      'load must be a zero-argument function returning import()',
-    ),
-  ),
+  ...LAZINESS_RULES.flatMap((rule) => checkRule(ext, rule)),
   ...checkInspectorPanel(ext),
 ];
 

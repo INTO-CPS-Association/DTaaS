@@ -74,6 +74,11 @@ function latestAt(samples: readonly SignalSample[], t: number) {
   );
 }
 
+/** The samples from `from` to `to`, both included. */
+function between(samples: readonly SignalSample[], from: number, to: number) {
+  return samples.slice(firstAfter(samples, from - 1), firstAfter(samples, to));
+}
+
 export default function createSampleStore(
   capacity = SAMPLES_PER_SIGNAL,
 ): SampleStore {
@@ -83,12 +88,7 @@ export default function createSampleStore(
   return {
     insert: (sample) => insertInto(series, sample, capacity),
     valueAt: (path, channel, t) => latestAt(of(path, channel), t),
-    range(path, channel, from, to) {
-      const samples = of(path, channel);
-      return samples.slice(
-        firstAfter(samples, from - 1),
-        firstAfter(samples, to),
-      );
-    },
+    range: (...[path, channel, from, to]) =>
+      between(of(path, channel), from, to),
   };
 }

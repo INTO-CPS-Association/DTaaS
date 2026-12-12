@@ -80,6 +80,19 @@ function listedEntries(env: EnvRecord): string[] {
     .filter(Boolean);
 }
 
+/** One listed entry as a deployed path, or undefined when it is malformed. */
+function deployedPathOf(entry: string): DeployedPath | undefined {
+  const match = DEPLOYED_PATH.exec(entry);
+  if (!match) return undefined;
+  const [, path, id, integrity] = match;
+  return integrity ? { id, path, integrity } : { id, path };
+}
+
+const malformed = (entry: string): ExtensionProblem => ({
+  id: entry,
+  reason: `${EXTENSIONS_DEPLOYED_KEY} accepts only extensions/<id>/<file>.js, with an optional #sha384-<hash>`,
+});
+
 /** The listed paths that are well formed, and a problem for each other one. */
 export function deployedPaths(env: EnvRecord): {
   paths: DeployedPath[];
@@ -89,15 +102,9 @@ export function deployedPaths(env: EnvRecord): {
   const paths: DeployedPath[] = [];
   const problems: ExtensionProblem[] = [];
   entries.forEach((entry) => {
-    const match = DEPLOYED_PATH.exec(entry);
-    if (match) {
-      const [, path, id, integrity] = match;
-      paths.push(integrity ? { id, path, integrity } : { id, path });
-    } else
-      problems.push({
-        id: entry,
-        reason: `${EXTENSIONS_DEPLOYED_KEY} accepts only extensions/<id>/<file>.js, with an optional #sha384-<hash>`,
-      });
+    const deployed = deployedPathOf(entry);
+    if (deployed) paths.push(deployed);
+    else problems.push(malformed(entry));
   });
   return { paths, problems };
 }
@@ -162,6 +169,39 @@ function registered(
   return extension;
 }
 
+type Loaders = Required<Pick<LoadOptions, 'load' | 'registry'>>;
+
+/** Load one bundle: the extension it registered, or why it is not usable. */
+async function loadOne(
+  deployed: DeployedPath,
+  { load, registry }: Loaders,
+): Promise<DtaasExtension | string> {
+  try {
+    await load(`/${deployed.path}`, deployed.integrity);
+    return registered(deployed, registry());
+  } catch (error) {
+    return reasonOf(error);
+  }
+}
+
+/** Load the bundles one after another, keeping a problem for each failure. */
+async function loadInOrder(
+  paths: readonly DeployedPath[],
+  loaders: Loaders,
+): Promise<DeployedResult> {
+  const extensions: DtaasExtension[] = [];
+  const problems: ExtensionProblem[] = [];
+  for (const deployed of paths) {
+    // Sequential, so the menu follows the order of the list.
+    // eslint-disable-next-line no-await-in-loop
+    const result = await loadOne(deployed, loaders);
+    if (typeof result === 'string') {
+      problems.push({ id: deployed.id, reason: result });
+    } else extensions.push(result);
+  }
+  return { extensions, problems };
+}
+
 /**
  * Load every listed bundle, in order, and return the extensions they
  * registered. A bundle that fails is reported and the others still load.
@@ -177,21 +217,11 @@ export async function loadDeployedExtensions(
   const { paths, problems } = deployedPaths(env);
   if (paths.length === 0) return { extensions: [], problems };
   await provide();
-  const extensions: DtaasExtension[] = [];
-  for (const deployed of paths) {
-    try {
-      // Sequential, so the menu follows the order of the list.
-      // eslint-disable-next-line no-await-in-loop
-      await load(`/${deployed.path}`, deployed.integrity);
-      const result = registered(deployed, registry());
-      if (typeof result === 'string') {
-        problems.push({ id: deployed.id, reason: result });
-      } else extensions.push(result);
-    } catch (error) {
-      problems.push({ id: deployed.id, reason: reasonOf(error) });
-    }
-  }
-  return { extensions, problems };
+  const loaded = await loadInOrder(paths, { load, registry });
+  return {
+    extensions: loaded.extensions,
+    problems: [...problems, ...loaded.problems],
+  };
 }
 
 let deployed: DeployedResult = { extensions: [], problems: [] };

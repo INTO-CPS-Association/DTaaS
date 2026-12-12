@@ -33,18 +33,20 @@ const urlKeys = [
 // Services checked at their /health endpoint, since their root answers no GET.
 const healthKeys = new Set(['LOGGER_URL', 'REACT_APP_VIZ_SIGNALS_URL']);
 
+const hasValue = (value: string | undefined): boolean => Boolean(value?.trim());
+
+// Keys that are checked only when configured. Every other key always is.
 // The signals gateway is optional: without it the client shows no live data.
+const configuredChecks: Readonly<Record<string, () => boolean>> = {
+  LOGGER_URL: () =>
+    hasValue(globalThis.env.LOGGER_URL) && getEffectiveRemoteLoggingEnabled(),
+  REACT_APP_VIZ_SIGNALS_URL: () =>
+    hasValue(globalThis.env.REACT_APP_VIZ_SIGNALS_URL),
+};
+
 const isConfiguredKey = (key: string): boolean => {
-  if (key === 'LOGGER_URL') {
-    return (
-      Boolean(globalThis.env.LOGGER_URL?.trim()) &&
-      getEffectiveRemoteLoggingEnabled()
-    );
-  }
-  if (key === 'REACT_APP_VIZ_SIGNALS_URL') {
-    return Boolean(globalThis.env.REACT_APP_VIZ_SIGNALS_URL?.trim());
-  }
-  return true;
+  const check = configuredChecks[key];
+  return check === undefined ? true : check();
 };
 
 const configuredKeys = (keys: string[]) => keys.filter(isConfiguredKey);

@@ -28,16 +28,30 @@ function merged(intervals: Interval[]): Interval[] {
   }, []);
 }
 
+/** Whether a covered interval ends before `start` or begins after `to`. */
+function outside([a, b]: Interval, start: number, to: number) {
+  return b < start || a > to;
+}
+
+/** A search for gaps up to `to`: those found, and where the next one starts. */
+interface Search {
+  readonly gaps: Interval[];
+  start: number;
+  readonly to: number;
+}
+
+/** Note the gap before one covered interval, and move past the interval. */
+function passOver(search: Search, [a, b]: Interval) {
+  if (outside([a, b], search.start, search.to)) return;
+  if (a > search.start) search.gaps.push([search.start, a]);
+  search.start = Math.max(search.start, b);
+}
+
 function gapsIn(covered: readonly Interval[], from: number, to: number) {
-  const gaps: Interval[] = [];
-  let start = from;
-  covered.forEach(([a, b]) => {
-    if (b < start || a > to) return;
-    if (a > start) gaps.push([start, a]);
-    start = Math.max(start, b);
-  });
-  if (start < to) gaps.push([start, to]);
-  return gaps;
+  const search: Search = { gaps: [], start: from, to };
+  covered.forEach((interval) => passOver(search, interval));
+  if (search.start < to) search.gaps.push([search.start, to]);
+  return search.gaps;
 }
 
 /** The parts of `gaps` that none of `taken` overlaps. */

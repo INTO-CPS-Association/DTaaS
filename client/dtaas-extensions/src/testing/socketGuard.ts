@@ -46,6 +46,11 @@ const unblock = () =>
     else delete target[name as keyof GuardedGlobals];
   });
 
+/** Removes one guard, and the installation with the last one. */
+const release = (attempts: string[]) => {
+  if (active.delete(attempts) && active.size === 0) unblock();
+};
+
 /**
  * Replaces `WebSocket` and `EventSource` with constructors that record the
  * URL and throw, so a kit that bypasses `HostServices.signals` is caught.
@@ -55,10 +60,7 @@ const installSocketGuard = (): SocketGuard => {
   const attempts: string[] = [];
   if (active.size === 0) block();
   active.add(attempts);
-  const restore = () => {
-    if (active.delete(attempts) && active.size === 0) unblock();
-  };
-  return { attempts, restore };
+  return { attempts, restore: () => release(attempts) };
 };
 
 export default installSocketGuard;

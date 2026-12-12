@@ -106,8 +106,10 @@ function layOut(frame: HTMLDivElement, img: HTMLImageElement, svg: SVGElement) {
  */
 async function mountPicture(
   container: HTMLElement,
-  frame: HTMLDivElement,
-  svg: SVGSVGElement,
+  {
+    frame,
+    svg,
+  }: { readonly frame: HTMLDivElement; readonly svg: SVGSVGElement },
   picture: { readonly source: string; readonly src: string },
 ): Promise<void> {
   const img = document.createElement('img');
@@ -158,7 +160,11 @@ export default function createImageSubstrate(
       descriptor = given;
       if (!given.source) throw new Error('An image substrate needs a source');
       const src = await host.library.resolve(given.source);
-      await mountPicture(container, frame, svg, { source: given.source, src });
+      await mountPicture(
+        container,
+        { frame, svg },
+        { source: given.source, src },
+      );
     },
     ...anchorLayer(svg, () => descriptor),
     pick: () => null,

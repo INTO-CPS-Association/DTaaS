@@ -17,11 +17,36 @@ export interface MemoryContents extends ContentsService {
  * takes quadratic time on a path with many of them.
  */
 const normalise = (path: string) => {
+  const start = leadingSlashes(path);
+  return path.slice(start, endWithoutSlashes(path, start));
+};
+
+const leadingSlashes = (path: string) => {
   let start = 0;
+  while (start < path.length && path[start] === '/') start += 1;
+  return start;
+};
+
+/** The end of `path` before its trailing slashes, never before `start`. */
+const endWithoutSlashes = (path: string, start: number) => {
   let end = path.length;
-  while (start < end && path[start] === '/') start += 1;
   while (end > start && path[end - 1] === '/') end -= 1;
-  return path.slice(start, end);
+  return end;
+};
+
+const directoryPrefix = (directory: string) =>
+  directory === '' ? '' : `${directory}/`;
+
+/** The file at `path`, or the directory that holds it, right below `prefix`. */
+const entryBelow = (
+  prefix: string,
+  path: string,
+  bytes: Uint8Array,
+): ContentsEntry => {
+  const [name, ...rest] = path.slice(prefix.length).split('/');
+  return rest.length === 0
+    ? { name, path, type: 'file', size: bytes.length }
+    : { name, path: `${prefix}${name}`, type: 'directory' };
 };
 
 const childEntry = (
@@ -29,12 +54,8 @@ const childEntry = (
   path: string,
   bytes: Uint8Array,
 ): ContentsEntry | undefined => {
-  const prefix = directory === '' ? '' : `${directory}/`;
-  if (!path.startsWith(prefix)) return undefined;
-  const [name, ...rest] = path.slice(prefix.length).split('/');
-  return rest.length === 0
-    ? { name, path, type: 'file', size: bytes.length }
-    : { name, path: `${prefix}${name}`, type: 'directory' };
+  const prefix = directoryPrefix(directory);
+  return path.startsWith(prefix) ? entryBelow(prefix, path, bytes) : undefined;
 };
 
 const listDirectory = (
@@ -57,12 +78,13 @@ const readFile = (files: Files, path: string) => {
   return bytes;
 };
 
-const writeFile = (
-  files: Files,
-  path: string,
-  bytes: Uint8Array,
-  options: PutOptions,
-) => {
+interface FileWrite {
+  readonly path: string;
+  readonly bytes: Uint8Array;
+  readonly options: PutOptions;
+}
+
+const writeFile = (files: Files, { path, bytes, options }: FileWrite) => {
   const key = normalise(path);
   if (options.overwrite === false && files.has(key)) {
     throw new Error(`File exists: ${path}`);
@@ -83,7 +105,7 @@ const createMemoryContents = (
     exists: (path) => settle(() => files.has(normalise(path))),
     get: (path) => settle(() => readFile(files, path)),
     put: (path, bytes, options: PutOptions = {}) =>
-      settle(() => writeFile(files, path, bytes, options)),
+      settle(() => writeFile(files, { path, bytes, options })),
   };
 };
 

@@ -95,26 +95,62 @@ function claim(ext: DtaasExtension, claimed: Map<string, string>): void {
   }
 }
 
-/** Why one extension cannot run, or undefined when it can. */
-function rejection(
-  ext: DtaasExtension,
-  env: EnvRecord,
-  seen: ReadonlySet<string>,
-  claimed: Map<string, string>,
-): string | undefined {
+/** What the extensions admitted before the current one have taken. */
+interface Admission {
+  readonly env: EnvRecord;
+  readonly seen: ReadonlySet<string>;
+  readonly claimed: Map<string, string>;
+}
+
+/** One reason an extension cannot run, or undefined when it passes. */
+type Check = (ext: DtaasExtension, admission: Admission) => string | undefined;
+
+function invalid(ext: DtaasExtension): string | undefined {
   const { valid, errors } = validateExtension(ext, {
     reservedIds: RESERVED_EXTENSION_IDS,
   });
-  if (!valid) return errors.join('; ');
-  if (seen.has(ext.id)) return 'another extension already has this id';
-  if (isExtensionDisabled(ext.id, env)) {
-    return 'disabled by REACT_APP_EXTENSIONS_DISABLED';
-  }
-  if (ext.config) {
-    const config = readExtensionConfig(ext.id, ext.config.schema, env);
-    if (!config.success) return `invalid config: ${config.error.message}`;
-  }
+  return valid ? undefined : errors.join('; ');
+}
+
+function duplicateId(ext: DtaasExtension, { seen }: Admission) {
+  return seen.has(ext.id) ? 'another extension already has this id' : undefined;
+}
+
+function disabled(ext: DtaasExtension, { env }: Admission) {
+  return isExtensionDisabled(ext.id, env)
+    ? 'disabled by REACT_APP_EXTENSIONS_DISABLED'
+    : undefined;
+}
+
+function invalidConfig(ext: DtaasExtension, { env }: Admission) {
+  if (!ext.config) return undefined;
+  const config = readExtensionConfig(ext.id, ext.config.schema, env);
+  return config.success ? undefined : `invalid config: ${config.error.message}`;
+}
+
+function keyClash(ext: DtaasExtension, { claimed }: Admission) {
   return sharedKeyClash(ext, claimed);
+}
+
+// In this order: an invalid extension may have no id to compare.
+const CHECKS: readonly Check[] = [
+  invalid,
+  duplicateId,
+  disabled,
+  invalidConfig,
+  keyClash,
+];
+
+/** Why one extension cannot run, or undefined when it can. */
+function rejection(
+  ext: DtaasExtension,
+  admission: Admission,
+): string | undefined {
+  for (const check of CHECKS) {
+    const reason = check(ext, admission);
+    if (reason !== undefined) return reason;
+  }
+  return undefined;
 }
 
 /** The router path of one extension route, under the extension's id. */
@@ -202,7 +238,7 @@ function admit(
   // validateExtension already refuses the substrates of the common core.
   const claimed = new Map<string, string>();
   for (const ext of extensions) {
-    const reason = rejection(ext, env, seen, claimed);
+    const reason = rejection(ext, { env, seen, claimed });
     if (reason === undefined) {
       enabled.push(ext);
       claim(ext, claimed);

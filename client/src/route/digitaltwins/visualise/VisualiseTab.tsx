@@ -25,26 +25,33 @@ const readCommitted = committedReader(sharedServices);
 
 type NotReady = Exclude<Loaded, { state: 'ready' }>;
 
+type Message = {
+  readonly severity: 'info' | 'warning' | 'error';
+  readonly text: string;
+};
+
+/** The message for a visualisation that did not load. */
+function messageOf(loaded: Exclude<NotReady, { state: 'loading' }>): Message {
+  if (loaded.state === 'none') {
+    return {
+      severity: 'info',
+      text: 'This twin has no visualisation.json committed in GitLab yet. The View tab and the signals gateway read the committed file, so commit it to the configured branch to see the twin here.',
+    };
+  }
+  if (loaded.signIn) {
+    return {
+      severity: 'warning',
+      text: 'Your GitLab session has ended. Sign in again to see this twin.',
+    };
+  }
+  return { severity: 'error', text: 'The visualisation could not be read.' };
+}
+
 /** What the tab shows while the twin's visualisation is not ready. */
 function Waiting({ loaded }: { readonly loaded: NotReady }) {
   if (loaded.state === 'loading') return <CircularProgress sx={{ m: 2 }} />;
-  if (loaded.state === 'none') {
-    return (
-      <Alert severity="info">
-        This twin has no visualisation.json committed in GitLab yet. The View
-        tab and the signals gateway read the committed file, so commit it to the
-        configured branch to see the twin here.
-      </Alert>
-    );
-  }
-  if (loaded.signIn) {
-    return (
-      <Alert severity="warning">
-        Your GitLab session has ended. Sign in again to see this twin.
-      </Alert>
-    );
-  }
-  return <Alert severity="error">The visualisation could not be read.</Alert>;
+  const { severity, text } = messageOf(loaded);
+  return <Alert severity={severity}>{text}</Alert>;
 }
 
 function Drawing({ loaded }: { readonly loaded: Loaded }) {

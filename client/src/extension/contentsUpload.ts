@@ -90,10 +90,15 @@ async function send(url: string, init: RequestInit): Promise<void> {
   await checked(url, init);
 }
 
+/** Where the pieces of one partial file go. */
+interface PieceTarget {
+  readonly url: string;
+  readonly headers: HeadersInit;
+}
+
 /** One piece, or the whole file when `chunk` is left out. */
 function piece(
-  url: string,
-  headers: HeadersInit,
+  { url, headers }: PieceTarget,
   bytes: Uint8Array,
   chunk?: number,
 ) {
@@ -107,24 +112,30 @@ function piece(
 }
 
 /**
+ * The chunk number of a piece. Counted from one, the last marked -1, which is
+ * how the server knows the file is complete.
+ */
+function chunkNumber(index: number, pieces: number): number {
+  return index === pieces - 1 ? -1 : index + 1;
+}
+
+/**
  * Write the bytes in pieces of `size`. A file that fits in one request is
  * sent without a chunk number, since chunk one alone would never be marked
  * complete and the server would not run its post-save hooks.
  */
 async function writeInPieces(
-  url: string,
-  headers: HeadersInit,
+  target: PieceTarget,
   bytes: Uint8Array,
   size: number,
 ): Promise<void> {
-  if (bytes.length <= size) return piece(url, headers, bytes);
+  if (bytes.length <= size) return piece(target, bytes);
   const pieces = Math.ceil(bytes.length / size);
   for (let index = 0; index < pieces; index += 1) {
     const slice = bytes.subarray(index * size, (index + 1) * size);
-    // Counted from one, the last marked -1, which is how the server knows the
-    // file is complete. The server appends as each lands, so in order.
+    // The server appends each piece as it lands, so they go in order.
     // eslint-disable-next-line no-await-in-loop
-    await piece(url, headers, slice, index === pieces - 1 ? -1 : index + 1);
+    await piece(target, slice, chunkNumber(index, pieces));
   }
   return undefined;
 }
@@ -135,11 +146,12 @@ export async function writePartial(
   headers: HeadersInit,
   bytes: Uint8Array,
 ): Promise<void> {
+  const target: PieceTarget = { url, headers };
   try {
-    await writeInPieces(url, headers, bytes, CHUNK_BYTES);
+    await writeInPieces(target, bytes, CHUNK_BYTES);
   } catch (error) {
     if (!(error instanceof UploadError) || error.status !== 413) throw error;
-    await writeInPieces(url, headers, bytes, CHUNK_BYTES / 2);
+    await writeInPieces(target, bytes, CHUNK_BYTES / 2);
   }
 }
 

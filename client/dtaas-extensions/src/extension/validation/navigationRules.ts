@@ -1,4 +1,9 @@
-import { entries, ID_PATTERN, type UntypedExtension } from './validationUtils';
+import {
+  entries,
+  type Entry,
+  hasValidId,
+  type UntypedExtension,
+} from './validationUtils';
 
 /** `/bim`, `/bim/x`, `/bim?q` and `/bim#h` are under `/bim`; `/bimx` is not. */
 const isUnder = (path: string, prefix: string) =>
@@ -46,25 +51,30 @@ const routeProblem = (path: string): string | undefined => {
     : undefined;
 };
 
+/** The error for one entry whose `path` has a problem, if it has one. */
+const pathError = (
+  label: string,
+  problemOf: (path: string) => string | undefined,
+  { item, index }: Entry,
+): string[] => {
+  if (typeof item.path !== 'string') return [];
+  const problem = problemOf(item.path);
+  return problem ? [`${label}[${index}].path "${item.path}" ${problem}`] : [];
+};
+
 /** Route paths stay inside the extension's own `/<id>` mount point. */
 export const checkRoutes = (ext: UntypedExtension): string[] =>
-  entries(ext.routes).flatMap(({ item, index }) => {
-    if (typeof item.path !== 'string') return [];
-    const problem = routeProblem(item.path);
-    return problem ? [`routes[${index}].path "${item.path}" ${problem}`] : [];
-  });
+  entries(ext.routes).flatMap((entry) =>
+    pathError('routes', routeProblem, entry),
+  );
 
 /** Menu items stay inside the extension's own `/<id>` mount point. */
 const checkNavigation = (ext: UntypedExtension): string[] => {
-  if (typeof ext.id !== 'string' || !ID_PATTERN.test(ext.id)) return [];
+  if (!hasValidId(ext)) return [];
   const prefix = `/${ext.id}`;
-  return entries(ext.navigation).flatMap(({ item, index }) => {
-    if (typeof item.path !== 'string') return [];
-    const problem = pathProblem(item.path, prefix);
-    return problem
-      ? [`navigation[${index}].path "${item.path}" ${problem}`]
-      : [];
-  });
+  return entries(ext.navigation).flatMap((entry) =>
+    pathError('navigation', (path) => pathProblem(path, prefix), entry),
+  );
 };
 
 export default checkNavigation;

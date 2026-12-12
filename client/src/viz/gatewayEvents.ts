@@ -45,34 +45,65 @@ function receivedTime(value: unknown): number {
   return typeof time === 'number' && Number.isFinite(time) ? time : Date.now();
 }
 
+/** The twin whose committed declaration lists the path, as the gateway names it. */
+function twinOf(data: Record<string, unknown>): string {
+  return typeof data.twin === 'string' ? data.twin : '';
+}
+
+/** The sample a forwarded broker message carries, or undefined. */
+function forwardedSample(
+  data: Record<string, unknown>,
+  target: StreamTarget,
+  receivedAt: number,
+) {
+  if (typeof data.path !== 'string' || typeof data.payload !== 'string') {
+    return undefined;
+  }
+  const channel = channelOf(data.channel) ?? target.channel;
+  return sampleFrom(data.path, data.payload, channel, receivedAt, twinOf(data));
+}
+
 /** Hand one forwarded broker message to the sinks of its path. */
 function deliverSample(data: Record<string, unknown>, target: StreamTarget) {
   const arrivedAt = Date.now();
-  if (typeof data.path !== 'string' || typeof data.payload !== 'string') return;
-  const channel = channelOf(data.channel) ?? target.channel;
   const receivedAt = receivedTime(data.receivedAt);
-  // The gateway names the twin whose committed declaration lists the path.
-  const twin = typeof data.twin === 'string' ? data.twin : '';
-  const sample = sampleFrom(data.path, data.payload, channel, receivedAt, twin);
+  const sample = forwardedSample(data, target, receivedAt);
   if (!sample) return;
+  const path = sample.signalPath;
   // A past reading the gateway sent from its history to fill a gap did not
   // travel live, so it is left out of the delivery timings.
   if (data.backfill !== true)
-    recordDelivery({ path: data.path, ts: sample.ts, receivedAt, arrivedAt });
-  target.sinksOf(data.path).forEach((sink) => sink(sample));
+    recordDelivery({ path, ts: sample.ts, receivedAt, arrivedAt });
+  target.sinksOf(path).forEach((sink) => sink(sample));
 }
+
+type EventAction = (
+  data: Record<string, unknown>,
+  target: StreamTarget,
+) => void;
+
+function setState(data: Record<string, unknown>, target: StreamTarget) {
+  if (STATES.has(data.state)) target.setState(data.state as ConnectionState);
+}
+
+function refusePaths(data: Record<string, unknown>, target: StreamTarget) {
+  if (Array.isArray(data.paths)) {
+    data.paths.forEach((path) => target.refuse(String(path)));
+  }
+}
+
+// A Map and not an object, so an event named like an Object method is skipped.
+const ACTIONS = new Map<string, EventAction>([
+  ['state', setState],
+  ['sample', deliverSample],
+  ['refused', refusePaths],
+]);
 
 /** What each event of the stream does. */
 export default function eventHandler(target: StreamTarget) {
   return (event: SseEvent) => {
     const data = parsed(event.data);
-    if (!data) return;
-    if (event.event === 'state' && STATES.has(data.state)) {
-      target.setState(data.state as ConnectionState);
-    } else if (event.event === 'sample') {
-      deliverSample(data, target);
-    } else if (event.event === 'refused' && Array.isArray(data.paths)) {
-      data.paths.forEach((path) => target.refuse(String(path)));
-    }
+    const action = ACTIONS.get(event.event);
+    if (data && action) action(data, target);
   };
 }

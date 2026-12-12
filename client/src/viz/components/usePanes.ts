@@ -18,10 +18,15 @@ export interface MountedPane {
   readonly refs: ReadonlyMap<string, ElementRef>;
 }
 
+/** The visualisation being mounted, and the service that mounts it. */
+interface Source {
+  readonly asset: VisualisationAsset;
+  readonly viz: VizService;
+}
+
 async function mountPane(
+  { asset, viz }: Source,
   pane: string,
-  asset: VisualisationAsset,
-  viz: VizService,
   container: HTMLElement,
 ): Promise<MountedPane> {
   const descriptor = asset.substrates[pane];
@@ -42,19 +47,21 @@ async function mountPane(
 
 type Setter<T> = (update: (current: Map<string, T>) => Map<string, T>) => void;
 
-/** What a mount needs, and the adapters it has mounted so far. */
-interface Mounting {
-  readonly asset: VisualisationAsset;
-  readonly viz: VizService;
+/** What a mount needs to report what it mounted or why it failed. */
+interface Request extends Source {
   readonly setPanes: Setter<MountedPane>;
   readonly setProblems: Setter<string>;
+}
+
+/** A request, and the adapters it has mounted so far. */
+interface Mounting extends Request {
   readonly mounted: SubstrateAdapter[];
   gone: boolean;
 }
 
 /** Mount one pane, and record it, its problem, or dispose of it when late. */
 function mountInto(m: Mounting, pane: string, container: HTMLElement) {
-  mountPane(pane, m.asset, m.viz, container)
+  mountPane(m, pane, container)
     .then((result) => {
       // A pane that finishes mounting after the twin was left is removed at
       // once, since the cleanup has already run.
@@ -69,21 +76,11 @@ function mountInto(m: Mounting, pane: string, container: HTMLElement) {
 
 /** Mount every pane that has a container, and return the cleanup. */
 function mountAll(
-  asset: VisualisationAsset,
-  viz: VizService,
+  request: Request,
   containers: ReadonlyMap<string, HTMLElement>,
-  setPanes: Setter<MountedPane>,
-  setProblems: Setter<string>,
 ) {
-  const m: Mounting = {
-    asset,
-    viz,
-    setPanes,
-    setProblems,
-    mounted: [],
-    gone: false,
-  };
-  asset.layout.panes.forEach((pane) => {
+  const m: Mounting = { ...request, mounted: [], gone: false };
+  m.asset.layout.panes.forEach((pane) => {
     const container = containers.get(pane);
     if (container) mountInto(m, pane, container);
   });
@@ -98,7 +95,7 @@ export default function usePanes(asset: VisualisationAsset, viz: VizService) {
   const [panes, setPanes] = useState(new Map<string, MountedPane>());
   const [problems, setProblems] = useState(new Map<string, string>());
   useEffect(
-    () => mountAll(asset, viz, containers.current, setPanes, setProblems),
+    () => mountAll({ asset, viz, setPanes, setProblems }, containers.current),
     [asset, viz],
   );
   // Each pane's element is kept as React attaches it, for the effect above.

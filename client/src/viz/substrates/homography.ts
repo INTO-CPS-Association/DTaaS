@@ -18,25 +18,30 @@ function pivotRow(m: number[][], col: number): number {
   return pivot;
 }
 
+/** Row `r` of the augmented system solved for `x[r]`, given the later `x`. */
+function solveRow(m: number[][], x: number[], r: number): number {
+  const n = m.length;
+  let sum = m[r][n];
+  for (let c = r + 1; c < n; c += 1) sum -= m[r][c] * x[c];
+  return sum / m[r][r];
+}
+
 /** Solve an upper triangular augmented system from the last row up. */
 function backSubstitute(m: number[][]): number[] {
-  const n = m.length;
-  const x = new Array<number>(n).fill(0);
-  for (let r = n - 1; r >= 0; r -= 1) {
-    let sum = m[r][n];
-    for (let c = r + 1; c < n; c += 1) sum -= m[r][c] * x[c];
-    x[r] = sum / m[r][r];
-  }
+  const x = new Array<number>(m.length).fill(0);
+  for (let r = m.length - 1; r >= 0; r -= 1) x[r] = solveRow(m, x, r);
   return x;
+}
+
+/** Subtract row `col` from row `r` as many times as clears column `col`. */
+function clearEntry(m: number[][], r: number, col: number) {
+  const factor = m[r][col] / m[col][col];
+  for (let c = col; c <= m.length; c += 1) m[r][c] -= factor * m[col][c];
 }
 
 /** Subtract row `col` from every row below it, to clear column `col`. */
 function eliminateBelow(m: number[][], col: number) {
-  const n = m.length;
-  for (let r = col + 1; r < n; r += 1) {
-    const factor = m[r][col] / m[col][col];
-    for (let c = col; c <= n; c += 1) m[r][c] -= factor * m[col][c];
-  }
+  for (let r = col + 1; r < m.length; r += 1) clearEntry(m, r, col);
 }
 
 /** Solve `a x = b` by Gaussian elimination with partial pivoting. */

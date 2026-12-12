@@ -51,6 +51,14 @@ const runRules = (
   ...checkDetect(ext),
 ];
 
+const resultOf = (errors: string[]): ValidationResult => ({
+  valid: errors.length === 0,
+  errors,
+});
+
+const reasonOf = (error: unknown) =>
+  error instanceof Error ? error.message : printable(error);
+
 /**
  * Checks one extension against the contract. Never throws, so the host can
  * disable a broken extension instead of failing to start. Rules that span
@@ -60,16 +68,12 @@ const validateExtension = (
   ext: unknown,
   options: ValidateOptions = {},
 ): ValidationResult => {
-  if (!isObject(ext)) {
-    return { valid: false, errors: ['extension must be an object'] };
-  }
+  if (!isObject(ext)) return resultOf(['extension must be an object']);
   try {
-    const errors = runRules(ext, options);
-    return { valid: errors.length === 0, errors };
+    return resultOf(runRules(ext, options));
   } catch (error) {
     // Getters and proxies can throw; the host must still get a result.
-    const reason = error instanceof Error ? error.message : printable(error);
-    return { valid: false, errors: [`extension could not be read: ${reason}`] };
+    return resultOf([`extension could not be read: ${reasonOf(error)}`]);
   }
 };
 

@@ -145,11 +145,14 @@ export function createSharedServices(
  * names it, its config and the services of other extensions it requires.
  */
 export function servicesFor(
-  id: string,
-  shared: SharedServices,
-  env: EnvRecord,
-  extensions: ExtensionServices,
+  ...parameters: [
+    id: string,
+    shared: SharedServices,
+    env: EnvRecord,
+    extensions: ExtensionServices,
+  ]
 ): HostServices {
+  const [id, shared, env, extensions] = parameters;
   const tag = `[${id}]`;
   return {
     ...shared,

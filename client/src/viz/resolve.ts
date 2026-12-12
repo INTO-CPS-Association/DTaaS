@@ -52,12 +52,17 @@ export function encodingsOf(
   return presets.get(binding.preset ?? '')?.encodings.map((e) => e.encoding);
 }
 
+/** What every binding of one visualisation is resolved against. */
+interface Instant {
+  readonly presets: ReadonlyMap<string, EncodingPreset>;
+  readonly readAt: ReadAt;
+  readonly t: number;
+}
+
 /** The visual properties one binding calls for at `t`, or why there are none. */
 function resolveBinding(
   binding: Binding,
-  presets: ReadonlyMap<string, EncodingPreset>,
-  readAt: ReadAt,
-  t: number,
+  { presets, readAt, t }: Instant,
 ): ResolvedBinding {
   const encodings = encodingsOf(binding, presets);
   const base = { target: binding.target, substrate: binding.substrate };
@@ -79,14 +84,16 @@ function resolveBinding(
   return { ...base, resolved };
 }
 
-export default function resolveEncodings(
+type ResolveArgs = [
   asset: VisualisationAsset,
   registered: readonly EncodingPreset[],
   readAt: ReadAt,
   t: number,
+];
+
+export default function resolveEncodings(
+  ...[asset, registered, readAt, t]: ResolveArgs
 ): ResolvedBinding[] {
-  const presets = presetsOf(asset, registered);
-  return asset.encodings.map((binding) =>
-    resolveBinding(binding, presets, readAt, t),
-  );
+  const instant: Instant = { presets: presetsOf(asset, registered), readAt, t };
+  return asset.encodings.map((binding) => resolveBinding(binding, instant));
 }

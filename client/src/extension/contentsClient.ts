@@ -99,18 +99,26 @@ async function get(url: UrlOf, path: string): Promise<Uint8Array> {
 /** The suffix the old file takes while an overwrite renames the new one in. */
 const PREVIOUS_SUFFIX = '.previous';
 
+/** One write in progress: the real path and the partial file it waits in. */
+interface PartialWrite {
+  readonly url: UrlOf;
+  readonly path: string;
+  readonly partial: string;
+  readonly headers: Record<string, string>;
+}
+
 /**
  * Give the partial file the name of a file that exists. The rename refuses a
  * taken name, so the old file first moves aside, and it comes back when the
  * rename fails. Only after the rename is the old file deleted, so a failure
  * at any step leaves one of the two files under the real name.
  */
-async function replace(
-  url: UrlOf,
-  path: string,
-  partial: string,
-  headers: Record<string, string>,
-): Promise<void> {
+async function replace({
+  url,
+  path,
+  partial,
+  headers,
+}: PartialWrite): Promise<void> {
   const target = await url('api/contents', path);
   const previousPath = `${path}${PREVIOUS_SUFFIX}`;
   const previous = await url('api/contents', previousPath);
@@ -125,29 +133,52 @@ async function replace(
   await discard(previous, headers);
 }
 
+/** Refuse to write over a file the caller asked to keep. */
+async function assertMayWrite(
+  target: string,
+  path: string,
+  overwrite: boolean,
+): Promise<void> {
+  if (!overwrite && !(await isFree(target))) {
+    throw new Error(`${path} already exists`);
+  }
+}
+
+/** Move the written partial file to the real name, over an old file or not. */
+async function placePartial(
+  write: PartialWrite,
+  target: string,
+  overwrite: boolean,
+): Promise<void> {
+  if (overwrite && !(await isFree(target))) {
+    await replace(write);
+  } else {
+    await rename(write.partial, write.headers, write.path);
+  }
+}
+
+/** What a caller of `put` asks to write. */
+interface PutRequest {
+  readonly path: string;
+  readonly bytes: Uint8Array;
+  readonly options: PutOptions;
+}
+
 /** Write under a temporary name, then take the real one, or leave nothing. */
 async function put(
   url: UrlOf,
-  path: string,
-  bytes: Uint8Array,
-  options: PutOptions,
+  { path, bytes, options }: PutRequest,
 ): Promise<void> {
   const target = await url('api/contents', path);
   const partial = await url('api/contents', `${path}${PARTIAL_SUFFIX}`);
   const overwrite = options.overwrite ?? true;
-  if (!overwrite && !(await isFree(target))) {
-    throw new Error(`${path} already exists`);
-  }
-  const headers = writeHeaders();
+  await assertMayWrite(target, path, overwrite);
+  const write: PartialWrite = { url, path, partial, headers: writeHeaders() };
   try {
-    await writePartial(partial, headers, bytes);
-    if (overwrite && !(await isFree(target))) {
-      await replace(url, path, partial, headers);
-    } else {
-      await rename(partial, headers, path);
-    }
+    await writePartial(partial, write.headers, bytes);
+    await placePartial(write, target, overwrite);
   } catch (error) {
-    await discard(partial, headers);
+    await discard(partial, write.headers);
     throw error;
   }
 }
@@ -167,6 +198,6 @@ export default function createContentsService(
     exists: (path) => exists(url, path),
     list: (path) => list(url, path),
     get: (path) => get(url, path),
-    put: (path, bytes, options = {}) => put(url, path, bytes, options),
+    put: (path, bytes, options = {}) => put(url, { path, bytes, options }),
   };
 }

@@ -15,18 +15,28 @@ import {
 } from '@into-cps-association/dtaas-extensions';
 import type { LiveTransport } from 'viz/transport';
 
-export default function connectionOf(
+function stateOf(
   transports: readonly LiveTransport[],
-): ConnectionStatus {
-  const get = (paths?: readonly string[]): ConnectionState => {
-    if (paths?.length === 0) return 'live';
-    if (transports.length === 0) return 'down';
-    return worstConnectionState(transports.map((t) => t.state()));
-  };
-  const subscribe = (listener: () => void) => {
+  paths?: readonly string[],
+): ConnectionState {
+  if (paths?.length === 0) return 'live';
+  if (transports.length === 0) return 'down';
+  return worstConnectionState(transports.map((t) => t.state()));
+}
+
+/** Listen to the state of every transport, and stop listening to all. */
+function subscriberOf(transports: readonly LiveTransport[]) {
+  return (listener: () => void) => {
     const stops = transports.map((t) => t.onState(listener));
     return () => stops.forEach((stop) => stop());
   };
+}
+
+export default function connectionOf(
+  transports: readonly LiveTransport[],
+): ConnectionStatus {
+  const get = (paths?: readonly string[]) => stateOf(transports, paths);
+  const subscribe = subscriberOf(transports);
   return {
     get,
     use: (paths) => useSyncExternalStore(subscribe, () => get(paths)),

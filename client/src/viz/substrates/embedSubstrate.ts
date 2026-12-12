@@ -17,12 +17,14 @@ import type {
 import { HOUR_MS, isLive } from 'viz/time';
 
 /** The frame address for the playhead at `t`. */
-export function embedUrl(
+type EmbedUrlArgs = [
   base: string,
   descriptor: SubstrateDescriptor,
   t: number,
   now: number,
-): string {
+];
+
+export function embedUrl(...[base, descriptor, t, now]: EmbedUrlArgs): string {
   if (!descriptor.timeParams) return base;
   const [from, to] = descriptor.timeParams;
   const windowMs = Number(descriptor.options?.windowMs ?? HOUR_MS);
@@ -67,6 +69,7 @@ function createFrame(): HTMLIFrameElement {
 
 /** The frame of one pane, and the address and descriptor it shows. */
 interface Embed {
+  readonly host: HostServices;
   readonly frame: HTMLIFrameElement;
   base: string;
   descriptor: SubstrateDescriptor;
@@ -80,13 +83,12 @@ function showAt(embed: Embed, t: number): void {
 
 async function mountEmbed(
   embed: Embed,
-  host: HostServices,
   container: HTMLElement,
   given: SubstrateDescriptor,
 ): Promise<void> {
   if (!given.source) throw new Error('An embed substrate needs a source');
   embed.descriptor = given;
-  embed.base = await host.library.resolve(given.source);
+  embed.base = await embed.host.library.resolve(given.source);
   // The sandbox only applies to pages loaded after it is set.
   embed.frame.setAttribute(
     'sandbox',
@@ -100,6 +102,7 @@ export default function createEmbedSubstrate(
   host: HostServices,
 ): SubstrateAdapter {
   const embed: Embed = {
+    host,
     frame: createFrame(),
     base: '',
     descriptor: { adapter: 'embed' },
@@ -107,7 +110,7 @@ export default function createEmbedSubstrate(
   return {
     id: 'embed',
     supports: [],
-    mount: (container, given) => mountEmbed(embed, host, container, given),
+    mount: (container, given) => mountEmbed(embed, container, given),
     resolve: () => null,
     apply: () => undefined,
     frame: () => undefined,

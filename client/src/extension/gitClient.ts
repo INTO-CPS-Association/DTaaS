@@ -109,7 +109,11 @@ export default function createGitService(
         throw readFailure(error, { repo, path, ref });
       }
     },
-    async commit(repo, branch, changes, message): Promise<CommitResult> {
+    // The arguments come as one tuple: the order is fixed by GitService.
+    async commit(
+      ...args: Parameters<GitService['commit']>
+    ): Promise<CommitResult> {
+      const [repo, branch, changes, message] = args;
       const commit = await api().Commits.create(
         repo,
         branch,

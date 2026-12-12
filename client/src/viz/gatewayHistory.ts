@@ -9,6 +9,7 @@
 import type {
   Channel,
   SignalSample,
+  SignalValue,
 } from '@into-cps-association/dtaas-extensions';
 import { isSignalValue, qualityOf, unitOf } from 'viz/payload';
 import {
@@ -33,12 +34,26 @@ export interface SignalHistory {
   ): Promise<HistoryAnswer>;
 }
 
+/** A row of the answer whose path, time and value can make a sample. */
+interface Row {
+  readonly path: string;
+  readonly ts: number;
+  readonly value: SignalValue;
+  readonly quality?: unknown;
+  readonly unit?: unknown;
+}
+
+function isRow(row: unknown): row is Row {
+  if (!row || typeof row !== 'object') return false;
+  const { path, ts, value } = row as Record<string, unknown>;
+  const finiteTime = typeof ts === 'number' && Number.isFinite(ts);
+  return typeof path === 'string' && finiteTime && isSignalValue(value);
+}
+
 /** One sample of the answer, or undefined when it is not one. */
 function sampleOf(row: unknown, channel: Channel): SignalSample | undefined {
-  if (!row || typeof row !== 'object') return undefined;
-  const { path, ts, value, quality, unit } = row as Record<string, unknown>;
-  if (typeof path !== 'string' || typeof ts !== 'number') return undefined;
-  if (!Number.isFinite(ts) || !isSignalValue(value)) return undefined;
+  if (!isRow(row)) return undefined;
+  const { path, ts, value, quality, unit } = row;
   // The channel asked for, since the store keys samples by it.
   return {
     twinId: '',
@@ -73,24 +88,44 @@ function postRange(settings: GatewaySettings, query: object) {
   });
 }
 
+/** Throw before sending a token the gateway refused, since it is not sent again. */
+function checkNotRefused(settings: GatewaySettings, token: string) {
+  if (settings.session?.isRefused(token)) {
+    throw new Error('The signals gateway refused the sign-in');
+  }
+}
+
+/** Note a refused token, and throw for any answer that is not a success. */
+function checkAnswer(
+  settings: GatewaySettings,
+  token: string,
+  response: Response,
+) {
+  if (response.status === UNAUTHORISED) settings.session?.refuse(token);
+  if (!response.ok) {
+    throw new Error(
+      `The signals gateway refused a range with ${response.status}`,
+    );
+  }
+}
+
+type RangeArgs = Parameters<SignalHistory['range']>;
+
+async function rangeFrom(
+  settings: GatewaySettings,
+  ...[paths, channel, from, to]: RangeArgs
+): Promise<HistoryAnswer> {
+  const token = settings.token();
+  checkNotRefused(settings, token);
+  const response = await postRange(settings, { paths, channel, from, to });
+  checkAnswer(settings, token, response);
+  return answerOf(await response.json(), channel);
+}
+
 export default function createGatewayHistory(
   settings: GatewaySettings,
 ): SignalHistory {
   return {
-    async range(paths, channel, from, to) {
-      const token = settings.token();
-      // A token the gateway refused is not sent again.
-      if (settings.session?.isRefused(token)) {
-        throw new Error('The signals gateway refused the sign-in');
-      }
-      const response = await postRange(settings, { paths, channel, from, to });
-      if (response.status === UNAUTHORISED) settings.session?.refuse(token);
-      if (!response.ok) {
-        throw new Error(
-          `The signals gateway refused a range with ${response.status}`,
-        );
-      }
-      return answerOf(await response.json(), channel);
-    },
+    range: (...args) => rangeFrom(settings, ...args),
   };
 }

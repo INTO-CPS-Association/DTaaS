@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import type { HostServices } from '../host/hostServices.types';
 import type { Mountable } from './collectMountables';
 import ConformanceBoundary from './ConformanceBoundary';
+import messageOf from './messageOf';
 import renderWithHost from './renderWithHost';
 import { SocketBlockedError } from './socketGuard';
 
@@ -32,8 +33,13 @@ const render = (
     { host, route, fallback: <span {...{ [PENDING]: '' }} />, ...quietErrors },
   );
 
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+const isPending = (container: HTMLElement) =>
+  container.querySelector(`[${PENDING}]`) !== null;
+
+/** Throws while the element is still loading, so `waitFor` tries again. */
+const assertSettled = (container: HTMLElement, failed: () => boolean) => {
+  if (!failed() && isPending(container)) throw new Error('still loading');
+};
 
 /** Resolves `true` once the element has loaded or failed, `false` on timeout. */
 const settles = async (
@@ -41,19 +47,21 @@ const settles = async (
   failed: () => boolean,
   timeoutMs: number,
 ) => {
-  const pending = () => container.querySelector(`[${PENDING}]`) !== null;
   try {
-    await waitFor(
-      () => {
-        if (!failed() && pending()) throw new Error('still loading');
-      },
-      { timeout: timeoutMs },
-    );
+    await waitFor(() => assertSettled(container, failed), {
+      timeout: timeoutMs,
+    });
     return true;
   } catch {
     return false;
   }
 };
+
+/** A blocked socket is reported by the socket guard, not here. */
+const caughtErrors = (label: string, caught: unknown): string[] =>
+  caught === undefined || caught instanceof SocketBlockedError
+    ? []
+    : [`${label}: ${messageOf(caught)}`];
 
 /** Mounts one element, waits for lazy loading, and reports what went wrong. */
 const mountOne = async (
@@ -76,9 +84,7 @@ const mountOne = async (
       `${mountable.label}: did not finish loading within ${timeoutMs} ms`,
     ];
   }
-  const reportable =
-    caught !== undefined && !(caught instanceof SocketBlockedError);
-  return reportable ? [`${mountable.label}: ${messageOf(caught)}`] : [];
+  return caughtErrors(mountable.label, caught);
 };
 
 export default mountOne;

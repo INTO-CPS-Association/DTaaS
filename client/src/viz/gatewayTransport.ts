@@ -57,13 +57,12 @@ interface Stream {
  * here as a `refused` event would, until the page asks for them again.
  */
 function retryAfter(
-  settings: GatewaySettings,
-  token: string,
   error: unknown,
+  refuseToken: () => void,
   refusePaths: () => void,
 ) {
   if (error instanceof RefusedError && error.status === UNAUTHORISED) {
-    settings.session?.refuse(token);
+    refuseToken();
     return undefined;
   }
   if (error instanceof RefusedError && error.status === FORBIDDEN) {
@@ -80,14 +79,19 @@ function delayAfterEnd(resume: StreamResume, result: SseResult) {
     : (result.retryMs ?? RECONNECT_DELAY_MS);
 }
 
+/** What every stream of one transport shares. */
+interface StreamLink {
+  readonly settings: GatewaySettings;
+  readonly onEvent: (event: SseEvent) => void;
+  readonly refuse: (path: string) => void;
+  readonly resume: StreamResume;
+}
+
 /** Open one stream, and resolve how long to wait before the next one. */
 function openStream(
-  settings: GatewaySettings,
+  { settings, onEvent, refuse, resume }: StreamLink,
   paths: readonly string[],
-  onEvent: (event: SseEvent) => void,
   signal: AbortSignal,
-  refuse: (path: string) => void,
-  resume: StreamResume,
 ): Promise<number | undefined> {
   const token = settings.token();
   if (settings.session?.isRefused(token)) return Promise.resolve(undefined);
@@ -102,7 +106,11 @@ function openStream(
   ).then(
     (result) => delayAfterEnd(resume, result),
     (error: unknown) =>
-      retryAfter(settings, token, error, () => paths.forEach(refuse)),
+      retryAfter(
+        error,
+        () => settings.session?.refuse(token),
+        () => paths.forEach(refuse),
+      ),
   );
 }
 
@@ -155,19 +163,24 @@ function streamRunner(
   return { schedule, stop };
 }
 
+/** Forget the refusal of paths no sink wants, and reopen without them. */
+function forgetGone(refused: Set<string>, stream: Stream) {
+  return (gone: readonly string[]) => {
+    gone.forEach((path) => refused.delete(path));
+    if (gone.length > 0) stream.schedule(REOPEN_DELAY_MS);
+  };
+}
+
 /** Subscribe sinks, and open the stream again when the set of paths changes. */
 function subscriber(
   book: PathBook,
   refused: Set<string>,
   stream: Stream,
 ): LiveTransport['subscribe'] {
+  const forget = forgetGone(refused, stream);
   return (paths, sink) => {
     if (book.add(paths, sink)) stream.schedule(REOPEN_DELAY_MS);
-    return () => {
-      const gone = book.remove(paths, sink);
-      gone.forEach((path) => refused.delete(path));
-      if (gone.length > 0) stream.schedule(REOPEN_DELAY_MS);
-    };
+    return () => forget(book.remove(paths, sink));
   };
 }
 
@@ -196,8 +209,8 @@ export default function createGatewayTransport(
     liveHandler(settings, { book, state, refuse }),
   );
   const wanted = () => book.paths().filter((path) => !refused.has(path));
-  const connect: Connect = (paths, signal) =>
-    openStream(settings, paths, onEvent, signal, refuse, resume);
+  const link: StreamLink = { settings, onEvent, refuse, resume };
+  const connect: Connect = (paths, signal) => openStream(link, paths, signal);
   const stream = streamRunner(wanted, connect, state);
   return {
     id: `signals gateway ${settings.url}`,

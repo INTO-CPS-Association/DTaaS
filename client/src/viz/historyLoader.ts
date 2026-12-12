@@ -46,8 +46,7 @@ interface Running {
 
 /** The parts of a window one key still needs, past what is held or asked. */
 function missing(
-  coverage: HistoryCoverage,
-  running: ReadonlySet<Running>,
+  { coverage, running }: Pick<Reader, 'coverage' | 'running'>,
   key: string,
   [from, to]: Interval,
 ): Interval[] {
@@ -140,6 +139,26 @@ function start(reader: Reader, request: GapRequest) {
   return done;
 }
 
+type LoadArgs = Parameters<HistoryLoader['load']>;
+
+/** Read the gaps of a window, and note whether the gateway cut it short. */
+async function loadInto(
+  reader: Reader,
+  cut: ReturnType<typeof truncation>,
+  ...[paths, channel, from, to]: LoadArgs
+) {
+  const window: Interval = [Math.max(from, to - MAX_SPAN_MS), to];
+  const keys = new Set(paths.map((p) => coverageKey(p, channel)));
+  // Reads already asking for part of this window are waited for.
+  const earlier = overlapping(reader.running, keys, window).map((r) => r.done);
+  const find = (key: string) => missing(reader, key, window);
+  const requests = requestsFor(find, paths, channel);
+  const cuts = await Promise.all(requests.map((r) => start(reader, r)));
+  // Their failures belong to the callers that started them.
+  await Promise.all(earlier.map((done) => done.catch(() => false)));
+  if (requests.length > 0) cut.set(window[0] > from || cuts.some(Boolean));
+}
+
 export default function createHistoryLoader(
   history: SignalHistory,
   store: SampleStore,
@@ -149,18 +168,7 @@ export default function createHistoryLoader(
   const running = new Set<Running>();
   const reader: Reader = { history, store, coverage, running };
   return {
-    async load(paths, channel, from, to) {
-      const window: Interval = [Math.max(from, to - MAX_SPAN_MS), to];
-      const keys = new Set(paths.map((p) => coverageKey(p, channel)));
-      // Reads already asking for part of this window are waited for.
-      const earlier = overlapping(running, keys, window).map((r) => r.done);
-      const find = (key: string) => missing(coverage, running, key, window);
-      const requests = requestsFor(find, paths, channel);
-      const cuts = await Promise.all(requests.map((r) => start(reader, r)));
-      // Their failures belong to the callers that started them.
-      await Promise.all(earlier.map((done) => done.catch(() => false)));
-      if (requests.length > 0) cut.set(window[0] > from || cuts.some(Boolean));
-    },
+    load: (...args) => loadInto(reader, cut, ...args),
     truncated: cut.get,
     useTruncated: cut.use,
   };

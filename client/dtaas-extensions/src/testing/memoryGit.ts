@@ -27,6 +27,9 @@ const DEFAULT_REF = 'main';
 const fileKey = (repo: string, ref: string, path: string) =>
   `${repo}@${ref}:${path}`;
 
+/** Actions after which the file is gone from its previous path. */
+const REMOVES_PREVIOUS: readonly FileChange['action'][] = ['delete', 'move'];
+
 const applyChange = (
   files: Map<string, Uint8Array>,
   key: (path: string) => string,
@@ -34,22 +37,38 @@ const applyChange = (
 ) => {
   const previous = key(change.previousPath ?? change.path);
   const carried = files.get(previous);
-  if (change.action === 'delete' || change.action === 'move') {
-    files.delete(previous);
-  }
+  if (REMOVES_PREVIOUS.includes(change.action)) files.delete(previous);
   if (change.action !== 'delete') {
-    const content = change.content ?? carried ?? '';
-    files.set(key(change.path), toBytes(content));
+    files.set(key(change.path), toBytes(change.content ?? carried ?? ''));
   }
 };
 
 type Files = Map<string, Uint8Array>;
 
-const readFile = (files: Files, repo: string, path: string, ref: string) => {
-  const bytes = files.get(fileKey(repo, ref, path));
-  if (!bytes) throw new Error(`No such file: ${fileKey(repo, ref, path)}`);
+const readFile = (files: Files, key: string) => {
+  const bytes = files.get(key);
+  if (!bytes) throw new Error(`No such file: ${key}`);
   return bytes;
 };
+
+// `GitService` methods take their arguments one by one; these tuples carry
+// them to the helpers unchanged.
+type CommitArgs = Parameters<GitService['commit']>;
+type MergeRequestArgs = Parameters<NonNullable<GitService['openMergeRequest']>>;
+
+const commitOf = ([repo, branch, changes, message]: CommitArgs) => ({
+  repo,
+  branch,
+  changes,
+  message,
+});
+
+const mergeRequestOf = ([
+  repo,
+  source,
+  target,
+  title,
+]: MergeRequestArgs): RecordedMergeRequest => ({ repo, source, target, title });
 
 const commitChanges = (
   files: Files,
@@ -79,13 +98,11 @@ const createMemoryGit = (recorded: GitRecord): GitService => {
   const files: Files = new Map();
   return {
     read: (repo, path, ref = DEFAULT_REF) =>
-      settle(() => readFile(files, repo, path, ref)),
-    commit: (repo, branch, changes, message) =>
-      settle(() =>
-        commitChanges(files, recorded, { repo, branch, changes, message }),
-      ),
-    openMergeRequest: (repo, source, target, title) =>
-      settle(() => openMergeRequest(recorded, { repo, source, target, title })),
+      settle(() => readFile(files, fileKey(repo, ref, path))),
+    commit: (...args) =>
+      settle(() => commitChanges(files, recorded, commitOf(args))),
+    openMergeRequest: (...args) =>
+      settle(() => openMergeRequest(recorded, mergeRequestOf(args))),
   };
 };
 

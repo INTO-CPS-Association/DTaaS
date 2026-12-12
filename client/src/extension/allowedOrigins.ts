@@ -10,22 +10,28 @@
  * and never reaches it.
  */
 
+/** The origin of one listed entry, or nothing when it allows nothing. */
+function originOf(entry: string): string[] {
+  try {
+    const url = new URL(entry);
+    // Any other scheme has the opaque origin "null", which would then
+    // allow every data: or blob: source.
+    return ['http:', 'https:'].includes(url.protocol) ? [url.origin] : [];
+  } catch {
+    // An entry that is not an address allows nothing, and the rest stand.
+    return [];
+  }
+}
+
 /** The origins `env.js` lists, each as `new URL` writes it. */
 export function allowedOrigins(
   listed: string | undefined = globalThis.env?.REACT_APP_VIZ_ALLOWED_ORIGINS,
 ): ReadonlySet<string> {
-  const origins = (listed ?? '').split(',').flatMap((entry) => {
-    if (entry.trim() === '') return [];
-    try {
-      const url = new URL(entry.trim());
-      // Any other scheme has the opaque origin "null", which would then
-      // allow every data: or blob: source.
-      return ['http:', 'https:'].includes(url.protocol) ? [url.origin] : [];
-    } catch {
-      // An entry that is not an address allows nothing, and the rest stand.
-      return [];
-    }
-  });
+  const origins = (listed ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '')
+    .flatMap(originOf);
   return new Set(origins);
 }
 

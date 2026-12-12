@@ -86,11 +86,16 @@ function signalsFrom(env: EnvRecord) {
   return Object.assign(signals, { session: gateway?.session });
 }
 
-export default function createCore(
+/** The arguments of `createCore`, in the order its callers pass them. */
+type CoreArgs = [
   env: EnvRecord,
   contents: ContentsService,
   extensions: readonly DtaasExtension[],
   host: () => HostServices,
+];
+
+export default function createCore(
+  ...[env, contents, extensions, host]: CoreArgs
 ): Core {
   return {
     signals: signalsFrom(env),

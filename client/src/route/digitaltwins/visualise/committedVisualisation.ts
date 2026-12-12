@@ -39,17 +39,25 @@ async function locationOf(sources: Sources) {
   };
 }
 
+/** The committed bytes at `path`, or null when the file is not committed. */
+async function readCommitted(
+  git: Sources['git'],
+  { repo, branch, path }: { repo: string; branch: string; path: string },
+): Promise<Uint8Array | null> {
+  try {
+    return await git.read(repo, path, branch);
+  } catch (error) {
+    if (error instanceof GitFileMissing) return null;
+    throw error;
+  }
+}
+
 export default function committedReader(sources: Sources): ReadDeclaration {
   return async (twin) => {
     const { repo, branch, directory } = await locationOf(sources);
     const path = `${directory}/${twin}/${VISUALISATION_FILE}`;
-    let bytes: Uint8Array;
-    try {
-      bytes = await sources.git.read(repo, path, branch);
-    } catch (error) {
-      if (error instanceof GitFileMissing) return null;
-      throw error;
-    }
+    const bytes = await readCommitted(sources.git, { repo, branch, path });
+    if (bytes === null) return null;
     return parseVisualisationFile(bytes, `${repo}@${branch}:${path}`);
   };
 }

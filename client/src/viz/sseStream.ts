@@ -44,31 +44,57 @@ interface EventDraft {
   id?: string;
 }
 
+type FieldAction = (draft: EventDraft, value: string) => void;
+
+// A Map and not an object, so a field named like an Object method is ignored.
+const FIELDS = new Map<string, FieldAction>([
+  [
+    'event',
+    (draft, value) => {
+      draft.name = value;
+    },
+  ],
+  ['data', (draft, value) => draft.data.push(value)],
+  [
+    'retry',
+    (draft, value) => {
+      if (/^\d+$/.test(value)) draft.retryMs = Number(value);
+    },
+  ],
+  [
+    'id',
+    (draft, value) => {
+      if (!value.includes('\0')) draft.id = value;
+    },
+  ],
+]);
+
 /** Record one field line in the draft. Unknown or invalid fields are ignored. */
 function applyField(draft: EventDraft, field: string, value: string) {
-  if (field === 'event') draft.name = value;
-  else if (field === 'data') draft.data.push(value);
-  else if (field === 'retry' && /^\d+$/.test(value))
-    draft.retryMs = Number(value);
-  else if (field === 'id' && !value.includes('\0')) draft.id = value;
+  FIELDS.get(field)?.(draft, value);
+}
+
+/**
+ * Hand on the event the draft holds, if it has data, and start the next.
+ * The id and the retry carry on to the next event.
+ */
+function endEvent(draft: EventDraft, onEvent: (event: SseEvent) => void) {
+  if (draft.data.length > 0)
+    onEvent({
+      event: draft.name || 'message',
+      data: draft.data.join('\n'),
+      id: draft.id,
+    });
+  draft.name = '';
+  draft.data = [];
 }
 
 /** Turn lines into events, keeping the last `retry:` the server sent. */
 function eventBuilder(onEvent: (event: SseEvent) => void) {
   const draft: EventDraft = { name: '', data: [] };
-  // A blank line ends the event. The id and the retry carry on to the next.
-  const endEvent = () => {
-    if (draft.data.length > 0)
-      onEvent({
-        event: draft.name || 'message',
-        data: draft.data.join('\n'),
-        id: draft.id,
-      });
-    draft.name = '';
-    draft.data = [];
-  };
+  // A blank line ends the event, and a line that starts with `:` is a comment.
   const line = (text: string) => {
-    if (text === '') endEvent();
+    if (text === '') endEvent(draft, onEvent);
     else if (!text.startsWith(':')) applyField(draft, ...fieldOf(text));
   };
   return { line, retryMs: () => draft.retryMs };
@@ -127,13 +153,24 @@ export class RefusedError extends Error {
  * `onEvent`. Resolves when the server ends the stream, and rejects when the
  * request fails, is refused or is aborted through `signal`.
  */
-export async function openSse(
+type OpenSseArgs = [
   url: string,
   body: unknown,
   headers: Record<string, string>,
   onEvent: (event: SseEvent) => void,
   signal: AbortSignal,
-  fetchImpl: FetchLike = (target, init) => fetch(target, init),
+  fetchImpl?: FetchLike,
+];
+
+export async function openSse(
+  ...[
+    url,
+    body,
+    headers,
+    onEvent,
+    signal,
+    fetchImpl = (target, init) => fetch(target, init),
+  ]: OpenSseArgs
 ): Promise<SseResult> {
   const response = await fetchImpl(url, {
     method: 'POST',

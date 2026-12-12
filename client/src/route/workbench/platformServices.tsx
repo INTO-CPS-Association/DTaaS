@@ -54,18 +54,28 @@ const knownServices: Readonly<Record<string, KnownService>> = {
   },
 };
 
-function toService(entry: string): PlatformService | undefined {
+/** The name and address of one `<name>=<url>` entry, if it is well formed. */
+function parseEntry(entry: string): { key: string; link: string } | undefined {
   const separator = entry.indexOf('=');
   if (separator <= 0) return undefined;
   const key = entry.slice(0, separator).trim();
   const link = entry.slice(separator + 1).trim();
   // A configured address goes into an href, so only http and https pass.
-  if (!isSafeHttpUrl(link)) return undefined;
+  return isSafeHttpUrl(link) ? { key, link } : undefined;
+}
+
+function describe(key: string, link: string): PlatformService {
   const known = knownServices[key.toLowerCase()];
   if (known === undefined) {
     return { name: key, link, icon: <OpenInNewIcon /> };
   }
   return { ...known, link };
+}
+
+function toService(entry: string): PlatformService | undefined {
+  const parsed = parseEntry(entry);
+  if (parsed === undefined) return undefined;
+  return describe(parsed.key, parsed.link);
 }
 
 /** The services listed in the value, skipping every malformed entry. */

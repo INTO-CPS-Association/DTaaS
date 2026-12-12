@@ -19,22 +19,36 @@ export interface StreamResume {
   takePlannedEnd(): boolean;
 }
 
+/** What has been noted of the streams so far. */
+interface Memory {
+  lastId?: string;
+  plannedEnd: boolean;
+}
+
+/** Note the id of an event, and whether it is the gateway's planned end. */
+function note(memory: Memory, event: SseEvent) {
+  if (event.id !== undefined) memory.lastId = event.id;
+  if (event.event === 'end') memory.plannedEnd = true;
+}
+
+function headersOf(memory: Memory): Record<string, string> {
+  return memory.lastId === undefined ? {} : { 'Last-Event-ID': memory.lastId };
+}
+
+function takePlannedEnd(memory: Memory) {
+  const planned = memory.plannedEnd;
+  memory.plannedEnd = false;
+  return planned;
+}
+
 export default function createStreamResume(): StreamResume {
-  let lastId: string | undefined;
-  let plannedEnd = false;
+  const memory: Memory = { plannedEnd: false };
   return {
     watching: (handle) => (event) => {
-      if (event.id !== undefined) lastId = event.id;
-      if (event.event === 'end') plannedEnd = true;
+      note(memory, event);
       handle(event);
     },
-    headers(): Record<string, string> {
-      return lastId === undefined ? {} : { 'Last-Event-ID': lastId };
-    },
-    takePlannedEnd() {
-      const planned = plannedEnd;
-      plannedEnd = false;
-      return planned;
-    },
+    headers: () => headersOf(memory),
+    takePlannedEnd: () => takePlannedEnd(memory),
   };
 }

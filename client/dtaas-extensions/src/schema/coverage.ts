@@ -39,16 +39,24 @@ const providerOf = (transport: Transport): Provider => {
   return { channel: channel ?? DEFAULT_CHANNEL, topics };
 };
 
+const levelMatches = (level: string, part: string) =>
+  level === '+' || level === part;
+
+/** Every filter level matches the path level at the same position. */
+const leadingLevelsMatch = (levels: string[], parts: string[]) =>
+  levels.length <= parts.length &&
+  levels.every((level, i) => levelMatches(level, parts[i]));
+
 /** MQTT topic filter matching: `+` is one level, `#` is the rest. */
 export const matchesTopic = (filter: string, signalPath: string) => {
   const levels = filter.split('/');
   const parts = signalPath.split('/');
-  for (let i = 0; i < levels.length; i += 1) {
-    if (levels[i] === '#') return true;
-    if (i >= parts.length) return false;
-    if (levels[i] !== '+' && levels[i] !== parts[i]) return false;
+  const rest = levels.indexOf('#');
+  if (rest === -1) {
+    return levels.length === parts.length && leadingLevelsMatch(levels, parts);
   }
-  return levels.length === parts.length;
+  // Levels after the first `#` are never compared.
+  return leadingLevelsMatch(levels.slice(0, rest), parts);
 };
 
 const provides = (provider: Provider, signalPath: string, channel?: Channel) =>
@@ -56,23 +64,38 @@ const provides = (provider: Provider, signalPath: string, channel?: Channel) =>
   (provider.topics === undefined ||
     provider.topics.some((topic) => matchesTopic(topic, signalPath)));
 
-/** The signals one binding reads, each with the field that names it. */
-const needsOf = (binding: Binding, i: number): Need[] => {
-  const at = (...field: string[]) => ['encodings', i, ...field];
-  const { encoding } = binding;
-  if (encoding === undefined) return [{ path: at('target') }];
-  if (encoding.type === 'residual') {
-    return [
-      { channel: DEFAULT_CHANNEL, path: at('target') },
-      { channel: encoding.against, path: at('encoding', 'against') },
-    ];
-  }
-  const named = encoding.type === 'ghost' || encoding.type === 'colorScale';
-  if (named && encoding.channel !== undefined) {
-    return [{ channel: encoding.channel, path: at('encoding', 'channel') }];
-  }
-  return [{ channel: DEFAULT_CHANNEL, path: at('target') }];
+/** The path of a field of the `i`th binding. */
+const fieldPath = (i: number, ...field: string[]) => ['encodings', i, ...field];
+
+/** The channel an encoding names itself; only some encoding types can. */
+const namedChannel = (encoding: Encoding): Channel | undefined =>
+  encoding.type === 'ghost' || encoding.type === 'colorScale'
+    ? encoding.channel
+    : undefined;
+
+const singleNeed = (encoding: Encoding, i: number): Need => {
+  const channel = namedChannel(encoding);
+  return channel === undefined
+    ? { channel: DEFAULT_CHANNEL, path: fieldPath(i, 'target') }
+    : { channel, path: fieldPath(i, 'encoding', 'channel') };
 };
+
+const encodingNeeds = (encoding: Encoding, i: number): Need[] =>
+  encoding.type === 'residual'
+    ? [
+        { channel: DEFAULT_CHANNEL, path: fieldPath(i, 'target') },
+        {
+          channel: encoding.against,
+          path: fieldPath(i, 'encoding', 'against'),
+        },
+      ]
+    : [singleNeed(encoding, i)];
+
+/** The signals one binding reads, each with the field that names it. */
+const needsOf = (binding: Binding, i: number): Need[] =>
+  binding.encoding === undefined
+    ? [{ path: fieldPath(i, 'target') }]
+    : encodingNeeds(binding.encoding, i);
 
 const nameOf = (binding: Binding, i: number) =>
   binding.encoding === undefined

@@ -61,11 +61,16 @@ async function load(contents: ContentsService, dt: DigitalTwinSummary) {
   return parseVisualisationFile(await contents.get(fileOf(dt)), fileOf(dt));
 }
 
+/** What one save writes, and how. */
+interface SaveRequest {
+  readonly dt: DigitalTwinSummary;
+  readonly asset: VisualisationAsset;
+  readonly options?: SaveOptions;
+}
+
 async function save(
   contents: ContentsService,
-  dt: DigitalTwinSummary,
-  asset: VisualisationAsset,
-  options?: SaveOptions,
+  { dt, asset, options }: SaveRequest,
 ) {
   if (options?.viaMergeRequest) {
     throw new Error(
@@ -104,7 +109,7 @@ export default function createVizService(
   const { anchorKinds, presets, substrates } = contributions(extensions);
   return {
     load: (dt) => load(contents, dt),
-    save: (dt, asset, options) => save(contents, dt, asset, options),
+    save: (dt, asset, options) => save(contents, { dt, asset, options }),
     substrates: substrateRegistry(substrates, host),
     anchorKinds,
     presets,
