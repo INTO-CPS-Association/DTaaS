@@ -33,23 +33,45 @@ export interface Core {
 const text = (value: unknown) =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 
-/** True for an absolute `http` or `https` address. */
-const isWebAddress = (url: string) => {
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+// An address on this client's own origin or on this computer.
+const isNearby = ({ origin, hostname }: URL) =>
+  origin === globalThis.location?.origin || LOOPBACK_HOSTS.has(hostname);
+
+// Which addresses of each scheme may receive the token. No other scheme may.
+const TOKEN_SCHEMES = new Map<string, (address: URL) => boolean>([
+  ['https:', () => true],
+  ['http:', isNearby],
+]);
+
+const parsed = (url: string) => {
   try {
-    return ['http:', 'https:'].includes(new URL(url).protocol);
+    return new URL(url);
   } catch {
-    return false;
+    return undefined;
   }
 };
 
 /**
+ * True where the user's token may go: any `https` address, or an `http` one
+ * on this client's own origin or on this computer. The plain-HTTP packages
+ * serve the gateway next to the client, and no other host gets the token
+ * without TLS.
+ */
+const isGatewayAddress = (url: string) => {
+  const address = parsed(url);
+  const allows = address && TOKEN_SCHEMES.get(address.protocol);
+  return Boolean(address && allows?.(address));
+};
+
+/**
  * The gateway `env.js` names, with one session for its stream and range.
- * The user's token is sent to this address, so anything but an absolute
- * `http` or `https` address leaves the client without a gateway.
+ * Any other address leaves the client without a gateway.
  */
 const gatewayOf = (env: EnvRecord) => {
   const url = text(env.REACT_APP_VIZ_SIGNALS_URL);
-  if (!url || !isWebAddress(url)) return undefined;
+  if (!url || !isGatewayAddress(url)) return undefined;
   return {
     url,
     token: getAccessToken,

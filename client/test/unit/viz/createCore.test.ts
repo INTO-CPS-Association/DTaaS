@@ -41,9 +41,19 @@ describe('the core of a deployment', () => {
       '/signals',
       'data:text/plain,signals',
       'ftp://signals.example',
+      'http://signals.example',
     ].forEach((url) => {
       expect(transportsFrom({ REACT_APP_VIZ_SIGNALS_URL: url })).toEqual([]);
       expect(historyFrom({ REACT_APP_VIZ_SIGNALS_URL: url })).toBeUndefined();
+    });
+  });
+
+  it('accepts plain http only on its own origin or on this computer', () => {
+    [
+      `${globalThis.location.origin}/signals`,
+      'http://127.0.0.1:3000/signals',
+    ].forEach((url) => {
+      expect(historyFrom({ REACT_APP_VIZ_SIGNALS_URL: url })).toBeDefined();
     });
   });
 

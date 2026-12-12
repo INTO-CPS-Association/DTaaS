@@ -88,7 +88,7 @@ with and shows no live readings.
 | `REACT_APP_EXTENSIONS_DEPLOYED` | Bundles of extensions to load at start, separated by commas, each under `extensions/<id>/`, for example `'extensions/bim/index.js,extensions/soil/index.js'`. An entry may end in `#sha384-<hash>` |
 | `REACT_APP_EXT_<ID>_<NAME>` | A setting of one extension, read only by that extension |
 | `REACT_APP_EXT_BIM_MODELS_DIRECTORY` | The library folder the Buildings page lists, `common/models` when unset |
-| `REACT_APP_VIZ_SIGNALS_URL` | The address of the DTaaS signals gateway, for example `https://foo.com/signals` |
+| `REACT_APP_VIZ_SIGNALS_URL` | The address of the DTaaS signals gateway, for example `https://foo.com/signals`. The client sends the user's token there, so a plain `http` address is accepted only on the client's own origin or on `localhost` |
 | `REACT_APP_VIZ_ALLOWED_ORIGINS` | Origins besides this site that a `visualisation.json` may load images and embedded pages from, separated by commas, for example `'https://grafana.foo.com'` |
 
 An extension built as a bundle is installed without rebuilding the client. Copy
