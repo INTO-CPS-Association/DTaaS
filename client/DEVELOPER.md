@@ -116,12 +116,12 @@ sub-commands to switch between them.
 
 The purpose of different configuration files are given in the table below.
 
-| Configuration File Name | Usage Scenario                                                                                                                                                        |
-| :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dev.js`                | Check functionality of the client application without using any other parts of the DTaaS software                                                                     |
-| `local.js`              | Used with `yarn config:local`, or mounted as `env.js` into the `intocps/dtaas-web` container, to test the client on localhost (see `docs/developer/contributions/docker.md`) |
+| Configuration File Name | Usage Scenario                                                                                                                                                                                                              |
+| :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev.js`                | Check functionality of the client application without using any other parts of the DTaaS software                                                                                                                           |
+| `local.js`              | Used with `yarn config:local`, or mounted as `env.js` into the `intocps/dtaas-web` container, to test the client on localhost (see `docs/developer/contributions/docker.md`)                                                |
 | `prod.js`               | Used for running the client application on a production server. This file is kept here for reference. Installations use the `config/client.js` of each package in `deploy/dtaas/docker/`, created from `client.js.example`. |
-| `test.js`               | Used by all the tests                                                                                                                                                 |
+| `test.js`               | Used by all the tests                                                                                                                                                                                                       |
 
 ## Example configuration for developers
 
@@ -139,7 +139,8 @@ if (typeof window !== 'undefined') {
     REACT_APP_URL_DTLINK: '/lab',
     REACT_APP_URL_LIBLINK: '',
 
-    REACT_APP_CLIENT_ID: '1be55736756190b3ace4c2c4fb19bde386d1dcc748d20b47ea8cfb5935b8446c',
+    REACT_APP_CLIENT_ID:
+      '1be55736756190b3ace4c2c4fb19bde386d1dcc748d20b47ea8cfb5935b8446c',
     REACT_APP_AUTH_AUTHORITY: 'https://gitlab.com',
     REACT_APP_REDIRECT_URI: 'http://localhost:4000/Library',
     REACT_APP_LOGOUT_REDIRECT_URI: 'http://localhost:4000/',
