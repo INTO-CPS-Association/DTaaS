@@ -702,23 +702,23 @@
   resolved "https://registry.npmjs.org/@nestjs/common/-/common-12.4.0.tgz"
   integrity sha512-waVAKCvUJtH9icwnNOxLcx9MDV5hKMpftts3D25SGDIRR5n23jTi53q0lQapc5qmZHLFzNR1jxDsF2g6OdyJIQ==
   dependencies:
+    uid "2.0.2"
     "@standard-schema/spec" "1.1.0"
     file-type "22.3.0"
     iterare "1.2.1"
     load-esm "1.0.3"
     tslib "2.9.1"
-    uid "2.0.2"
 
 "@nestjs/core@12.4.0":
   version "12.4.0"
   resolved "https://registry.npmjs.org/@nestjs/core/-/core-12.4.0.tgz"
   integrity sha512-gUH66sFy9gaZrmwMWC2LfM3R0Tacxautms+NgoIJ05J6YtvBbCyRlNslqtDC2f0wDVduswRWErIrJtIHtKon4w==
   dependencies:
+    uid "2.0.2"
     fast-safe-stringify "2.1.1"
     iterare "1.2.1"
     path-to-regexp "8.4.2"
     tslib "2.9.1"
-    uid "2.0.2"
 
 "@nestjs/platform-express@12.4.0":
   version "12.4.0"
@@ -1815,9 +1815,9 @@ cross-env@10.1.0:
     cross-spawn "^7.0.6"
 
 cross-spawn@^7.0.3, cross-spawn@^7.0.6:
-  version "7.0.6"
-  resolved "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz"
-  integrity sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==
+  version "7.1.2"
+  resolved "https://registry.yarnpkg.com/cross-spawn/-/cross-spawn-7.1.2.tgz#3e2739b30512a074fd9d40681f087ec1dc961f43"
+  integrity sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==
   dependencies:
     path-key "^3.1.0"
     shebang-command "^2.0.0"
